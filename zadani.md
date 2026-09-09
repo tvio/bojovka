@@ -7,6 +7,7 @@
 ## 1. Přehled a cíl
 Pro děti a přátelé málá aplikace na bojovku pro zábava
 V přírodě, musí to dosáhnout na GPS souřadnice.
+První verze je určena pro otevřený terén mimo les. Cílem je ověřit základní průběh hry; podporu lesa a ladění pro zhoršený příjem odkládáme na později.
 
 ## 2. Glosář pojmů
 - **Bojovka / hra** – Hra pro mobilní zařizení, která bude kombinovat chození a znalostní kvíz / úkoly.
@@ -28,7 +29,7 @@ V přírodě, musí to dosáhnout na GPS souřadnice.
 1. Hráč otevře appku, povolí přístup k poloze.
 2. Mapa se vycentruje na aktuální polohu.
 3. Kurzor ukazuje směr k dalšímu stanovišti + vzdálenost.
-4. Po dosažení stanoviště (poloměr X m) se zobrazí otázka nebo úkol.
+4. Po dosažení stanoviště (výchozí poloměr 15 m, pravidla v sekci 5.2) se zobrazí otázka nebo úkol.
 5. Hráč odpoví. Alterativně klikne na úkol splněn.
 6. Kurzor přepne na další stanoviště.
 7. Po posledním stanovišti se zobrazí shrnutí / skóre a celkové vyhodnocení.
@@ -40,20 +41,41 @@ V přírodě, musí to dosáhnout na GPS souřadnice.
 - Zobrazení: aktuální poloha, (ne)zobrazení cílového bodu, projitá stanoviště.
 
 ### 5.2 Geolokace a navigační kurzor
-- Zdroj polohy, četnost aktualizace, přesnost.
+- Poloha přes `navigator.geolocation.watchPosition` s nastavením `enableHighAccuracy: true`, `maximumAge: 0`, `timeout: 15000` (časy v milisekundách). První parametr žádá nejlepší dostupnou přesnost, nezaručuje GPS. Druhý zakazuje převzetí staré polohy z cache při požadavku. Třetí omezuje čekání na získání polohy, není interval aktualizací. Četnost callbacků určuje zařízení/prohlížeč.
+- API vyžaduje souhlas hráče a secure context (v provozu HTTPS, při vývoji lze localhost). Při ukončení hry zrušit sledování přes `clearWatch`.
+- Trvale zobrazovat odhad přesnosti `coords.accuracy` v metrech a stáří polohy. Přesnost je poloměr nejistoty s 95% úrovní spolehlivosti podle API, nikoli záruka skutečné odchylky. Nelze z ní určit, zda poloha pochází z GPS nebo sítě.
 - Asi bych zobrazoval jen kompas , směr a dle vzdálenosti blízkost sílou šipky. POkud bude v zadání bojovky také vzádlenost, tak vzdálenost.
 - Orientace kurzoru: vůči severu vs. vůči natočení telefonu (kompas). Oboje s přepínačem.
-- Chování při slabém/chybějícím signálu. Zřejmě po X sekundách nemám GPS souřadnice napsat vrať se na místo se signálem. Zde není GPS signál a nedá se pokračovat v bojovce.
+
+#### Dosažení stanoviště ve verzi 1 (otevřený terén)
+- Pevný poloměr `arrivalRadiusM` má výchozí hodnotu **15 m**. V YAML jej lze nastavit pro celou hru a přepsat u stanoviště v rozmezí **10–30 m**; pro první ověření použít 15 m. Poloměr se podle nepřesnosti automaticky nezvětšuje. Stejná pravidla platí pro start a cíl.
+- Vzdálenost `d` počítat v metrech mezi polohou hráče a stanovištěm (např. haversinovou formulí), bez nadmořské výšky. Souřadnice jsou WGS84, šířka/délka ve stupních.
+- Pro příchod přijímat pouze platné souřadnice s konečnou hodnotou `0 < accuracy <= 20 m` a stářím nejvýše **10 s** podle `position.timestamp`. Odemknout pouze aktuální stanoviště při `d <= arrivalRadiusM`. Toto je herní tolerance, nikoli důkaz skutečné vzdálenosti; první verze přijímá možnost drobného předčasného odemčení vlivem chyby polohy.
+- Odemčený úkol zůstane dostupný i po vzdálení nebo výpadku. Na další stanoviště přejít až po odpovědi/potvrzení; odemčení i odpověď ukládat do stavu hry.
+- Ruční pomoc: pokud vyhovující polohy ukazují nepřetržitě alespoň **30 s** vzdálenost `d <= 2 * arrivalRadiusM`, nabídnout „Jsem na místě“. Čekání začíná prvním vyhovujícím měřením, mezi měřeními smí být nejvýše 10 s. Vzdálení, horší přesnost nebo zastarání resetuje čekání a skryje tlačítko. Podmínky ověřit i při kliknutí. Potvrzení odemkne aktuální stanoviště a uloží se jako ruční příchod. Pro rodinnou hru přijímáme možnost zneužití této pomoci.
+- Přesnost nad 20 m: zobrazit „Poloha je nepřesná, přesuň se na otevřenější místo“, polohu používat jen orientačně a neodemknout nové stanoviště ani ruční pomoc. Už otevřený úkol lze dokončit.
+
+#### Nedostupná poloha a kompas
+- Po **10 s** bez nové polohy označit poslední údaj jako zastaralý a zablokovat příchod. Po **30 s** zobrazit „Nedaří se určit aktuální polohu. Zkontroluj oprávnění a určování polohy, případně se přesuň na otevřenější místo.“ Časy měřit od posledního měření, před prvním měřením od zahájení sledování. Výpadek internetu sám o sobě neznamená výpadek polohy.
+- `PERMISSION_DENIED`: vysvětlit povolení polohy v prohlížeči/systému a nabídnout opakování po změně oprávnění. `POSITION_UNAVAILABLE` a `TIMEOUT`: zobrazit stav a ponechat sledování aktivní, bez smyčky nových požadavků. Chybějící API nebo nezabezpečenou stránku vysvětlit samostatně. Stáří polohy hlídat nezávisle na chybových callbackách.
+- Odemykání funguje pouze ve viditelné aplikaci. Při skrytí resetovat čekání na ruční pomoc, při návratu vyžadovat nové měření. Na sledování při zamčeném telefonu nespoléhat.
+- `coords.heading` označuje směr pohybu, nikoli natočení telefonu, a může být nedostupný. Režim vůči natočení telefonu použít jen s dostupným kompasem a potřebným oprávněním; jinak použít režim vůči severu s jasným označením. Chybějící kompas neblokuje příchod.
+
+Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https://www.w3.org/TR/geolocation/). Číselné limity hry jsou návrhová rozhodnutí pro první verzi, která ověříme na zkušební trase mimo les.
 
 ### 5.3 Admin část
- - GUI pro admin část bude editovat yaml soubor.
+- GUI pro admin část bude editovat yaml soubor.
+-   Yaml soubor nahraju ve fazi 1 rucne na server nebo commitem. Program se o to nestara, jen edituje soubor.
 -  Každá bojovka bude mít vlastní soubor.
 -  Bojovka bude mít název podle yaml souboru.
 -  Přepínání hraní a editace bojovek pomocí URI
 
+
 ### 5.4 Otázky a odpovědi
-- Typy otázek: výběr z možností / výběr z odpovědí / úkol / foto. s otázkou a výběr z odpovědí.
+- Typy otázek: výběr z možností / výběr z odpovědí / úkol / foto. s otázkou a výběr z odpovědí. Foto až ve fázi 2.
 - Vyhodnocení: při odpovědi žádné, až na konci bojovky. Úkol se nevyhodnocuje, jen potvrdí splnění.
+- Nápověda se zobrazuje až na vyžádání pro daný waypoint. V zadání být nemusí. Pokud nebude v zadání, tak klient napíše, nápověda není k dispozici, snaž se víc.
+- vzdy jedna spravna mostnost odpovedi, odpoved odeslani je konecna.
 
 ### 5.5 Průběh hry a stav
 - Pořadí stanovišť pevné
@@ -64,12 +86,20 @@ V přírodě, musí to dosáhnout na GPS souřadnice.
 
 ### 5.6 Zdroj dat o trase (fáze 1)
 - Yaml soubory
-- Stav trasy ukládat do databáze prohlížeče, aby to bylo pojištěné proti zavření prohlážeče atp.
+- Stav trasy ukládat do localstorage, aby to bylo pojištěné proti zavření prohlážeče atp.
+- Trvalý indikátor přesnosti v rohu obrazovky („signál slabý, ±35 m"). Hráč pak ví, proč se šipka motá.
+
 
 ## 6. Uživatelské rozhraní
+- Interface bude vzdy mapa, vlevo dole sipka v krizi V Z S J.
+- Majitel mobilu bude oznacen vylnenym kruhem uprostred mapy v miste GPS kde stoji, stejne jak to maji mapy.com v mobilni aplikaci nebo jine mapy.
+- Mapa ukazuje vzdy na sever, netoci se.
+- V pravo dole vzdalenost od waypoint vzdalenost ke stanoviste: pocet metru
+- Pri dosazeni waypoinut modal s otazkou, na pozadi stale mapa.
 - Seznam obrazovek: mapa a vyhodnocení pro hráče, úvod/star je waypoint. Pro organizátora editační obrazovka.
 - Cílové zařízení (mobil na výšku). Úkoly a otázky jako modal, vyhodnconí přes celou obrazvku. Start a cíl stejný modal.
-- Chování offline posáno výše.
+- po načtení hry lze trasu dokončit bez internetu, otázky se načtou předem a při nedostupné mapě zůstane šipka.
+- mapa se idealne stahne pri stazeni hry v okoli bojovky, aby byla hra chranena proti vypadku internetu v miste bojovky.
 - Jazyk Česky
 - barvy nejsou důležité, dominuje mapa, modal a vyhodnocení bílej, modrá tlačítka třeba.
 
@@ -80,22 +110,41 @@ V přírodě, musí to dosáhnout na GPS souřadnice.
 - Test na mobilu pomocí tunelu cloudflareed tunnel  https://neco.trycloudflare.com
 - Ostré řešení pomocí GitHub Pages / Cloudflare Pages / Netlify. Push do main → za minutu nasazeno. U Cloudflare/Netlify je to nulová konfigurace, u GitHub Pages jeden ~20řádkový workflow. hay.cz lze nasměrovat DNS záznamem, doména zůstane.
 -  mock GPS provider — dev režim, který nahradí navigator.geolocation.watchPosition vlastní implementací. Ovládání: klikneš do mapy = „teleportuj mě sem", nebo tlačítko „jdi po trase" které interpoluje pohyb mezi waypointy rychlostí 5 km/h. Tohle uděláš za hodinu a ušetří ti to desítky výletů ven. Zároveň ti umožní testovat i nemožné scénáře — skok mimo trasu, ztrátu signálu, špatnou přesnost.
+- Na bojovku se hrac dostane pomoci URL a nazvy bojovky, ktery pro fazi 1 bude stejny jako yaml soubor narpiklad hay.cz/bojovka/lesni-stezka
 
-
-Zbylé možnosti podle váhy:
 ## 8. Technické řešení
-- Frontend: framework / čistý JS, mapová knihovna.
+- Frontend: čistý JavaScript (ES moduly), Leaflet 1.9.4, lokálně přibalený js-yaml 4.1.1. Statická aplikace bez buildu.
 - Použitá API prohlížeče (Geolocation, DeviceOrientation).
-- Struktura projektu, build a spuštění.
+- Spuštění: `python3 -m http.server 5173 --bind 127.0.0.1`. Zdrojové soubory v `src/`, trasy v `games/`, lokální knihovny v `vendor/`. Podrobnosti v README.md.
+- První implementace používá přenositelné odkazy `?game=nazev-souboru`, editor `?mode=edit&game=nazev-souboru`, simulace `?game=nazev-souboru&dev=1`. Čisté URL cesty vyžadují pozdější konfiguraci hostingu.
+- Offline aplikaci a načtené otázky ukládá service worker. Hromadné stahování veřejných OSM dlaždic není povoleno jejich podmínkami; offline mapový balíček z jiného zdroje odkládáme, při výpadku zůstává šipka.
+- Faze 2 Postgres, Python, FastAPI
+- Podpora Android a iOS, tzn. chrome a safari
 
 ## 9. Datový model
 - (Faze 1), start, cil,  stanoviště, otázka, odpověď, průběh hry, hráč.
-- (Fáze 1) uložení v paměti / localStorage.
+- (Fáze 1) uložení v localStorage.
+- YAML: volitelné číselné `arrivalRadiusM` na úrovni hry (výchozí 15) i stanoviště (přebírá hodnotu hry). Povolený rozsah 10–30 m; neplatnou hodnotu odmítnout s vysvětlením. Ostatní GPS limity ze sekce 5.2 jsou konstanty aplikace.
+
+Příklad části YAML (ostatní údaje vynechány):
+
+```yaml
+arrivalRadiusM: 15
+waypoints:
+  - id: start
+    latitude: 50.0755
+    longitude: 14.4378
+  - id: louka
+    latitude: 50.0760
+    longitude: 14.4385
+    arrivalRadiusM: 20
+```
 
 ## 10. Fáze projektu
 
 ### Fáze 1 – Frontend only
-- Rozsah, výstup, kritéria hotovo.
+- Rozsah: hra nad YAML, mapa orientovaná na sever, navigace a příchod dle sekce 5.2, otázky/úkoly, závěrečné skóre a čas, obnovení průběhu, editor s importem/exportem a simulace GPS.
+- Kritéria: projít celou ukázkovou trasu v simulaci, obnovit otevřenou otázku po reloadu, dokončit načtenou hru bez internetu, validovat/exportovat YAML a ověřit krátkou trasu na Android Chrome a iOS Safari. Terénní ověření na telefonech zůstává samostatným krokem.
 
 ### Fáze 2 – Backend a databáze
 - Ukládání výsledků, identifikace hráče/týmu.
@@ -110,16 +159,20 @@ Zbylé možnosti podle váhy:
 - API mezi frontendem a backendem.
 - Správa tras (editace stanovišť a otázek).
 - Přehled výsledků / žebříček.
+  klient se každých ~5 s doptá DB serveru na stav týmu. Pro bojovku úplně dostačující, WebSockety nejsou potřeba.
 
 ### Fáze 3+ – Nápady do budoucna
-- …
+- Podpora tras v lese: ověření přesnosti v terénu a případné přizpůsobování poloměru. Není podmínkou dokončení verze 1.
 
-## 13. Testování
+## 11. Testování
 - Jak testovat bez chození ven (simulace polohy).
-- Testovací trasa a scénáře.
+- Testovací trasa v otevřeném terénu mimo les. Základní logiku ověřit v DevTools a mock GPS provideru, reálnou použitelnost následně krátkým průchodem na Android Chrome a iOS Safari.
+- Mock musí umět měnit souřadnice, `accuracy`, timestamp a chyby API. Při poloměru 15 m a přesnosti 10 m se stanoviště ve vzdálenosti 15 m odemkne, ve vzdálenosti 16 m ne. Přesnost nad 20 m nebo poloha starší než 10 s příchod nepovolí.
+- Ověřit ruční pomoc po 30 s do vzdálenosti 30 m při poloměru 15 m, reset při vzdálení/nepřesnosti/zastarání, výpadek aktualizací na 10/30 s, zamítnuté oprávnění, chybějící kompas a návrat ze zamčené obrazovky. Odemknout lze jen aktuální stanoviště; otevřený úkol musí přežít výpadek i obnovení stránky.
+- Simulace ověří logiku, nikoli skutečnou přesnost telefonu. Polohu stanovišť a poloměry ověřit před první hrou venku; ladění pro les je odloženo.
 
-## 14. Otevřené otázky a rozhodnutí
+## 12. Otevřené otázky a rozhodnutí
 - | Otázka | Varianty | Rozhodnutí |
 - Nevím jeslti zobrazování vzdálenosti není moc velká nápověda, bojovka nebude zas tak na velkém prostoru. Vzdálenost bych dal jako volbu v iniciaci bojovky.
-- Nevím kolik má být poloměr X pro zobrazení otázky. Jaká je přesnost dnešních mobilů. Co se bude dít v problémových pasážích jako sada stromů. Jak moc velké krytí stromy může být , aby nedošlo ke ztrátě GPS nebo velké nepřesnoti.
-- Da se nejak testovat bez chozeni ven?
+- Rozhodnuto: první verze mimo les, pevný výchozí poloměr 15 m a pravidla GPS podle sekce 5.2. Les a adaptivní poloměr později.
+- Rozhodnuto: DevTools a mock GPS provider pro vývoj bez chození; ověření reálné přesnosti krátkou zkušební trasou podle sekce 11.

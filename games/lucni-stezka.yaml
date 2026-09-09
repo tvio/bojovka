@@ -1,0 +1,36 @@
+# Ukázková trasa na Letné. Před skutečnou hrou ověřte místa v terénu.
+arrivalRadiusM: 15
+showDistance: true
+showTarget: false
+waypoints:
+  - id: start
+    type: start
+    title: Vítej na luční stezce
+    latitude: 50.0960
+    longitude: 14.4200
+    text: "Čekají tě dvě zastávky. Sleduj šipku, rozhlížej se kolem a užij si cestu. Čas začne běžet stisknutím tlačítka."
+    hint: Start ukázkové trasy je na Letné.
+  - id: svetove-strany
+    type: question
+    title: Kudy vychází slunce?
+    latitude: 50.0964
+    longitude: 14.4206
+    text: Na které světové straně vychází slunce?
+    options:
+      - Na severu
+      - Na východě
+      - Na západě
+    correctAnswer: 1
+    hint: Vydej se ze startu na severovýchod.
+  - id: rozhlizeni
+    type: task
+    title: Malý průzkumník
+    latitude: 50.0967
+    longitude: 14.4212
+    text: Zastav se a najdi kolem sebe tři různé přírodní barvy. Pak potvrď splnění.
+  - id: cil
+    type: finish
+    title: Jsi v cíli!
+    latitude: 50.0970
+    longitude: 14.4218
+    text: Stezka je za tebou. Teď se podíváme, jak se ti dařilo.
