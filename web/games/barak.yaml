@@ -1,0 +1,35 @@
+arrivalRadiusM: 15
+showDistance: true
+showTarget: false
+waypoints:
+  - id: start
+    type: start
+    title: vratka
+    latitude: 50.0801356
+    longitude: 14.2449397
+    text: Čekají tě tři zastávky
+    hint: ''
+  - id: nalevo
+    type: question
+    title: Zapad
+    latitude: 50.0800228
+    longitude: 14.2448044
+    text: Na jake strana zapada slunce
+    options:
+      - Na severu
+      - Na východě
+      - Na západě
+    correctAnswer: 2
+    hint: ''
+  - id: kdeses
+    type: task
+    title: kdeses
+    latitude: 50.0800208
+    longitude: 14.2450244
+    text: udelej tri drepy
+  - id: cil
+    type: finish
+    title: Jsi v cíli!
+    latitude: 50.080095
+    longitude: 14.2450619
+    text: Stezka je za tebou. Teď se podíváme, jak se ti dařilo.
