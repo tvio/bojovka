@@ -39,27 +39,6 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     assert.equal(await page.locator('.score').isVisible(),true);
     assert.equal(await page.locator('.score').innerText(),'1 / 1');
     assert.deepEqual(errors,[]);
-    await page.goto(url('?mode=edit&game=lucni-stezka'));
-    const gps = page.locator('[data-key="coordinates"]').first();
-    await gps.fill('48.8078519N, 16.6407364E');
-    await page.locator('#add').click();
-    assert.match(await page.locator('#yaml').inputValue(), /latitude: 48\.8078519/);
-    assert.match(await page.locator('#yaml').inputValue(), /longitude: 16\.6407364/);
-    await gps.fill('91N, 16E');
-    await page.locator('#export').click();
-    assert.match(await page.locator('#feedback').innerText(), /neplatné GPS/);
-    await gps.fill('48.8078519s, 16.6407364w');
-    assert.match(await page.locator('#yaml').inputValue(), /latitude: -48\.8078519/);
-    assert.match(await page.locator('#yaml').inputValue(), /longitude: -16\.6407364/);
-    await gps.fill('48.8078519N, 16.6407364E');
-    assert.equal(await page.locator('fieldset').count(),5);
-    const downloadPromise = page.waitForEvent('download'); await page.locator('#export').click();
-    const download = await downloadPromise; assert.equal(download.suggestedFilename(),'lucni-stezka.yaml');
-    await page.locator('details summary').click();
-    await page.locator('#applyYaml').click();
-    assert.equal(await gps.inputValue(), '48.8078519N, 16.6407364E');
-    await page.locator('#yaml').fill('arrivalRadiusM: 8\nwaypoints: []');
-    await page.locator('#applyYaml').click(); assert.match(await page.locator('#feedback').innerText(),/start a cíl/);
     await page.goto(url('?game=lucni-stezka&dev=1'));
     await page.evaluate(() => localStorage.clear()); await page.reload();
     await page.locator('#teleport').waitFor();
@@ -84,6 +63,6 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     await gpsContext.close();
 
     assert.deepEqual(errors,[]);
-    console.log(`PASS (${BASE.href}): accuracy gate, full game, modal restore, offline reload, score restore, online after finish, editor export/validation, mobile width, real GPS mode, no JS errors`);
+    console.log(`PASS (${BASE.href}): accuracy gate, full game, modal restore, offline reload, score restore, online after finish, mobile width, real GPS mode, no JS errors`);
   } finally { await browser.close(); }
 })().catch(e => {console.error(e);process.exitCode=1;});

@@ -1,9 +1,9 @@
 // Network-first: online loads always get the current files from the server,
 // the cache is only a fallback when offline or when the network is too slow.
-const CACHE = 'bojovka-shell-v5';
+const CACHE = 'bojovka-shell-v6';
 const NETWORK_TIMEOUT_MS = 4000;
 const ROOT = new URL('./', self.location).href;
-const FILES = ['index.html','src/app.js','src/core.js','src/editor.js','src/style.css','vendor/leaflet.js','vendor/leaflet.css','vendor/js-yaml.mjs','games/lucni-stezka.yaml'];
+const FILES = ['index.html','src/app.js','src/core.js','src/editor.js','src/draft.js','src/style.css','vendor/leaflet.js','vendor/leaflet.css','vendor/js-yaml.mjs','games/lucni-stezka.yaml'];
 const fresh = url => fetch(url, { cache: 'no-cache' }); // revalidate, never trust the HTTP cache blindly
 
 self.addEventListener('install', event => event.waitUntil(

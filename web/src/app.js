@@ -10,6 +10,7 @@ function warnStorage() { if (!storageWarning) { storageWarning = true; const el 
 function save(key, value) { try { localStorage.setItem(key, value); } catch { warnStorage(); } }
 function read(key) { try { return localStorage.getItem(key); } catch { warnStorage(); return null; } }
 async function boot() {
+  if (params.get('mode') === 'edit' && !params.has('game')) { initEditor(root, null, null); return; }
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Neplatný název hry v URL.');
   let text;
   try { const res = await fetch(new URL(`../games/${slug}.yaml`, import.meta.url), { cache: 'no-cache' }); if (!res.ok) throw new Error(`Hra ${slug} nebyla nalezena.`); text = await res.text(); parseGame(text); save(`route:${slug}`, text); }

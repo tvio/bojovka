@@ -61,7 +61,7 @@ Tři konkrétní návrhová rozhodnutí, která z toho plynou:
 
 1. **[i] `enableHighAccuracy: true` je povinné.** Bez něj dostaneš síťovou polohu (poslední řádek tabulky) a bojovka nefunguje vůbec.
 2. **[i] `position.coords.accuracy` je poloměr 95% jistoty v metrech — používej ho.** Místo pevného poloměru X počítej `efektivní_poloměr = max(X_ze_zadání, accuracy)`. V lese se zóna sama zvětší, na poli zůstane přísná. Pozice s `accuracy > 50 m` rovnou zahazuj — to jsou ty síťové.
-3. **[!] Poloměr X: 15 m les, 10 m otevřený terén, nikdy pod 10 m.** A vždy přidej ruční únik: je-li hráč blíž než ~2× poloměr déle než 30 s, nabídni tlačítko „jsem na místě". Bez toho dítě v lese uvízne a hra skončí vztekem.
+3. **[!] Poloměr X: 15 m les, 10 m otevřený terén, nikdy pod 10 m.** *(Aktualizace 2026-12-20: po testu kolem domu uživatel povolil 5–30 m; menší poloměr je vyvážen požadavkem na přesnost GPS nejvýše rovnou poloměru.)* A vždy přidej ruční únik: je-li hráč blíž než ~2× poloměr déle než 30 s, nabídni tlačítko „jsem na místě". Bez toho dítě v lese uvízne a hra skončí vztekem.
 
 **[!] Ke ztrátě signálu pod stromy** (zadání ř. 46): úplná ztráta je dnes vzácná, mnohem častější je **tichá nepřesnost** — souřadnice přicházejí, ale jsou o 30 m vedle. Scénář „po X sekundách bez GPS napiš vrať se pro signál" proto doplnit o druhý stav: **trvalý indikátor přesnosti v rohu obrazovky** („signál slabý, ±35 m"). Hráč pak ví, proč se šipka motá.
 

@@ -29,7 +29,7 @@ První verze je určena pro otevřený terén mimo les. Cílem je ověřit zákl
 1. Hráč otevře appku, povolí přístup k poloze.
 2. Mapa se vycentruje na aktuální polohu.
 3. Kurzor ukazuje směr k dalšímu stanovišti + vzdálenost.
-4. Po dosažení stanoviště (výchozí poloměr 15 m, pravidla v sekci 5.2) se zobrazí otázka nebo úkol.
+4. Po dosažení stanoviště (výchozí poloměr 10 m, pravidla v sekci 5.2) se zobrazí otázka nebo úkol.
 5. Hráč odpoví. Alterativně klikne na úkol splněn.
 6. Kurzor přepne na další stanoviště.
 7. Po posledním stanovišti se zobrazí shrnutí / skóre a celkové vyhodnocení.
@@ -116,7 +116,7 @@ Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https
 - Frontend: čistý JavaScript (ES moduly), Leaflet 1.9.4, lokálně přibalený js-yaml 4.1.1. Statická aplikace bez buildu.
 - Použitá API prohlížeče (Geolocation, DeviceOrientation).
 - Spuštění: `npm start` (tj. `python3 -m http.server 5173 --bind 127.0.0.1 --directory web`). Web je v `web/`: zdrojové soubory v `web/src/`, trasy v `web/games/`, lokální knihovny v `web/vendor/`. Podrobnosti v README.md.
-- První implementace používá přenositelné odkazy `?game=nazev-souboru`, editor `?mode=edit&game=nazev-souboru`, simulace `?game=nazev-souboru&dev=1`. Čisté URL cesty vyžadují pozdější konfiguraci hostingu.
+- První implementace používá přenositelné odkazy `?game=nazev-souboru`, editor `?mode=edit&game=nazev-souboru` (nová trasa `?mode=edit`; mapový editor viz `docs/zadani-mapovy-editor.md`), simulace `?game=nazev-souboru&dev=1`. Čisté URL cesty vyžadují pozdější konfiguraci hostingu.
 - Offline aplikaci a načtené otázky ukládá service worker. Hromadné stahování veřejných OSM dlaždic není povoleno jejich podmínkami; offline mapový balíček z jiného zdroje odkládáme, při výpadku zůstává šipka.
 - Faze 2 Postgres, Python, FastAPI
 - Podpora Android a iOS, tzn. chrome a safari
@@ -174,5 +174,5 @@ waypoints:
 ## 12. Otevřené otázky a rozhodnutí
 - | Otázka | Varianty | Rozhodnutí |
 - Nevím jeslti zobrazování vzdálenosti není moc velká nápověda, bojovka nebude zas tak na velkém prostoru. Vzdálenost bych dal jako volbu v iniciaci bojovky.
-- Rozhodnuto: první verze mimo les, pevný výchozí poloměr 15 m a pravidla GPS podle sekce 5.2. Les a adaptivní poloměr později.
+- Rozhodnuto: první verze mimo les, pevný výchozí poloměr 15 m a pravidla GPS podle sekce 5.2. Les a adaptivní poloměr později. Aktualizace 2026-12-20: výchozí poloměr 10 m, rozsah 5–30 m a přesnost svázaná s poloměrem (viz sekce 5.2); příklady s poloměrem 15 m níže dál platí pro trasu s explicitním poloměrem 15 m.
 - Rozhodnuto: DevTools a mock GPS provider pro vývoj bez chození; ověření reálné přesnosti krátkou zkušební trasou podle sekce 11.

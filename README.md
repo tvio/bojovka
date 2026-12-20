@@ -4,9 +4,9 @@ Statická mobilní hra v češtině pro otevřený terén. Čistý JavaScript, L
 
 ## Struktura
 
-- `web/` – celý web (index.html, sw.js, src, games, vendor). Přesně tento obsah se nasazuje na GitHub Pages.
-- `tests/` – jednotkové testy (`core.test.js`) a prohlížečový test (`browser.cjs`).
-- `docs/` – zadání a připomínky.
+- `web/` – celý web (index.html, sw.js, src, games, vendor). Přesně tento obsah se nasazuje na GitHub Pages. V `web/src/` je herní logika (`core.js`), hra (`app.js`), mapový editor (`editor.js`) a logika rozpracované trasy pro editor (`draft.js`).
+- `tests/` – jednotkové testy (`core.test.js`, `draft.test.js`) a prohlížečové testy hry (`browser.cjs`) a editoru (`editor-browser.cjs`).
+- `docs/` – zadání, připomínky a jednorázová zadání (např. `zadani-mapovy-editor.md`).
 - `.github/workflows/pages.yml` – testy a nasazení na GitHub Pages.
 
 ## Spuštění
@@ -19,17 +19,27 @@ npm start   # = python3 -m http.server 5173 --bind 127.0.0.1 --directory web
 
 - Hra: http://localhost:5173/?game=lucni-stezka
 - Simulace: http://localhost:5173/?game=lucni-stezka&dev=1
-- Editor: http://localhost:5173/?mode=edit&game=lucni-stezka
+- Editor existující trasy: http://localhost:5173/?mode=edit&game=lucni-stezka
+- Editor nové trasy: http://localhost:5173/?mode=edit
 
 V simulaci klikni do mapy, přeskoč na aktuální bod nebo spusť chůzi rychlostí 5 km/h. Lze změnit přesnost, stáří a dostupnost polohy. Testovací průběh má vlastní úložiště. Ukázková trasa je na Letné; před použitím venku ověř souřadnice a přístupnost míst.
 
 Pro mobil použij HTTPS: nasazenou verzi na GitHub Pages (viz níže), nebo dočasně tunel, například `cloudflared tunnel --url http://localhost:5173`. Samotná LAN adresa přes HTTP pro geolokaci nestačí. Pro skutečnou hru nepoužívej `dev=1`.
 
-## Vlastní hra
+## Vlastní hra: mapový editor
 
-Editor podporuje formulář stanovišť, import, přidávání, řazení a export YAML; exportovaný soubor ulož do `web/games/nazev-hry.yaml`, commitni a pushni do `main` – workflow ho nasadí. Odkaz je `?game=nazev-hry`. Název hry vychází z názvu souboru. Zdrojový YAML v editoru nejprve aplikuj tlačítkem. Editor neukládá změny na server ani automaticky při zavření.
+Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, potom doplníš jejich obsah. Na počítači je vedle mapy panel se seznamem a detailem bodu, na telefonu vysouvací spodní panel (tlačítko **Sbalit/Rozbalit**). Editor funguje i bez mapového podkladu a nepotřebuje GPS; poloha se zjišťuje jen po stisknutí **Moje poloha**.
 
-GPS souřadnice v editoru vlož do jediného pole jako `48.8078519N, 16.6407364E` z Mapy.com. Podporuje také S/W a dvojici desetinných čísel `48.8078519, 16.6407364`. V YAML se ukládají jako samostatná čísla `latitude` a `longitude`.
+1. Otevři `?mode=edit` (nová trasa), nebo `?mode=edit&game=nazev` (úprava existující). V editoru lze také **Načíst YAML** nebo začít **Novou trasu**.
+2. Zapni **Přidávat body** a klepej do mapy. První bod je Start, další jsou Úkoly. Mimo tento režim klepnutí do mapy nic nevytváří; posun mapy ani klepnutí na značku bod nepřidají. Na telefonu se panel při přidávání sbalí, aby byla vidět mapa.
+3. **Ukončit trasu** udělá z posledního bodu Cíl a přidávání vypne. Body přidané potom se vloží před Cíl.
+4. Klepni na značku nebo položku seznamu a doplň **Typ** (Úkol/Otázka), **Název**, **Zadání**, u otázky odpovědi a správnou odpověď, případně nápovědu a vlastní poloměr. Rozepsané hodnoty zůstávají při přepínání bodů. Nedokončené body mají přerušovaný okraj a štítek „nedokončené“.
+5. Polohu bodu změníš přetažením značky, nebo vložením souřadnic v detailu (desetinně `48.8078519, 16.6407364` nebo z Mapy.com `48.8078519N, 16.6407364E`). Bod jde přidat i podle souřadnic (**Přidat bod podle souřadnic**).
+6. Pořadí prostředních bodů měníš šipkami ↑/↓ v seznamu nebo přetažením položky myší. Start zůstává první a Cíl poslední. ID bodů se při přečíslování nemění.
+7. **Smazat bod** jde z detailu; hned potom můžeš **Vrátit smazání**. Po smazání Startu/Cíle editor nabídne nastavit první/poslední bod jako Start/Cíl; vyplněný bod se mění až po potvrzení.
+8. **Stáhnout YAML** zkontroluje celou trasu. Chyby se vypíšou jako odkazy na konkrétní bod a pole. Hotový soubor ulož do `web/games/nazev.yaml`, commitni a pushni do `main` – workflow ho nasadí. Odkaz je `?game=nazev`.
+
+Editor nic neukládá na server ani do prohlížeče; při zavření stránky s neexportovanými změnami prohlížeč varuje. Před nahrazením rozpracované trasy (nová trasa, import, použití YAML) se editor zeptá. Čára mezi body ukazuje jen pořadí, ne průchodnou cestu. **Zdrojový YAML** v pokročilých údajích lze upravit ručně; úpravy se projeví až tlačítkem **Použít YAML** a neplatný YAML koncept nezmění.
 
 První bod musí mít typ `start`, poslední `finish`, prostřední `question` nebo `task`. Každý bod má jedinečné `id`, `latitude`, `longitude` a `text`; `title` a `hint` jsou volitelné. Otázka má pole `options` a jeden `correctAnswer` (index od nuly). Viz ukázkový soubor. `showDistance` (výchozí true) a `showTarget` (výchozí false) řídí nápovědu navigace.
 
@@ -43,15 +53,12 @@ První bod musí mít typ `start`, poslední `finish`, prostřední `question` n
 
 Orientačně: velká trasa v parku 15 m, malá trasa kolem domu 5–8 m. U zdí a pod stromy mívá telefon přesnost horší než ±10 m; pak pomůže tlačítko „Jsem na místě“ nebo poloměr zvětšit.
 
-### Postup: nová hra (např. kolem domu)
+### Postup: nová hra kolem domu
 
-1. `npm start` a otevři editor: http://localhost:5173/?mode=edit&game=lucni-stezka (ukázka slouží jako šablona).
-2. Do pole **Název souboru** napiš název hry, např. `barak` (malá písmena, čísla, pomlčky).
-3. Uprav **Poloměr hry** (pro dům 5–8 m) a u každého stanoviště vlož GPS z Mapy.com (pravým tlačítkem na místo → zkopírovat souřadnice), název, text a typ. Další body přidáš tlačítkem **Přidat stanoviště před cíl**.
-4. Zkontroluj, že editor nehlásí příliš blízká stanoviště, a klikni **Stáhnout YAML**.
-5. Ulož soubor do `web/games/`, např. `mv ~/Downloads/barak.yaml web/games/`.
-6. Vyzkoušej simulaci: http://localhost:5173/?game=barak&dev=1 (klik do mapy, „Na aktuální bod“, „Jít po trase“).
-7. `git add web/games/barak.yaml && git commit -m "Nová hra: barak" && git push`. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
+1. `npm start`, otevři http://localhost:5173/?mode=edit a dej **Moje poloha** (nebo mapu posuň ručně).
+2. V **Nastavení hry** dej poloměr 5–8 m, zapni **Přidávat body** a naklikej trasu s rozestupy aspoň 20–30 m. Pak **Ukončit trasu**.
+3. Doplň obsah bodů, do **Název souboru** napiš např. `barak` a **Stáhni YAML**.
+4. Ulož soubor do `web/games/`, vyzkoušej simulaci http://localhost:5173/?game=barak&dev=1, commitni a pushni. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
 
 Čas začíná potvrzením startu a končí potvrzením cíle. Hodnocení se zobrazí až na konci. Průběh je v localStorage, oddělený podle hry, obsahu trasy a režimu. Změna trasy zahájí nový průběh; starý se nepřiřadí k jiným otázkám. Odemykání funguje jen ve viditelné aplikaci a s novým měřením po návratu. Aplikace se podle dostupnosti pokouší udržet obrazovku rozsvícenou.
 
@@ -128,9 +135,9 @@ S Node.js 22+ z kořene repozitáře:
 npm test                 # jednotkové testy (GPS hranice, ruční příchod, validace YAML, pořadí, obnovení, skóre)
 npm install              # jednou: Playwright pro prohlížečový test
 npm start &              # server na http://localhost:5173
-npm run test:browser     # simulace, offline obnovení, výsledky, editor, skutečný GPS režim s emulovanou polohou
+npm run test:browser     # hra (simulace, offline, výsledky, GPS s emulovanou polohou) a mapový editor
 ```
 
-Prohlížečový test použije Chrome z `CHROME_PATH`, jinak `/opt/google/chrome/chrome`, jinak prohlížeč stažený Playwrightem (`npx playwright install chromium`). Proměnnou `BASE_URL` jde test pustit proti nasazení v podsložce, např. `BASE_URL=http://localhost:5174/bojovka/` (server nad adresářem, ve kterém je kopie `web/` pod názvem `bojovka/`).
+Prohlížečové testy jsou `tests/browser.cjs` (hra) a `tests/editor-browser.cjs` (editor; mapové dlaždice blokuje, takže nezávisí na OSM). Použijí Chrome z `CHROME_PATH`, jinak `/opt/google/chrome/chrome`, jinak prohlížeč stažený Playwrightem (`npx playwright install chromium`). Proměnnou `BASE_URL` jde test pustit proti nasazení v podsložce, např. `BASE_URL=http://localhost:5174/bojovka/` (server nad adresářem, ve kterém je kopie `web/` pod názvem `bojovka/`).
 
 Před hrou zbývá reálný průchod na Android Chrome a iOS Safari: přesnost polohy, oprávnění kompasu a chování při zamčení. Les, fotografie a týmový backend jsou mimo první verzi. Výsledky i čas jsou klientské a rodinná hra nebrání podvádění.
