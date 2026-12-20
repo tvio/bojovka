@@ -1,4 +1,4 @@
-arrivalRadiusM: 15
+arrivalRadiusM: 5
 showDistance: true
 showTarget: false
 waypoints:

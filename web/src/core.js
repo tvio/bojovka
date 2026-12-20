@@ -1,12 +1,13 @@
 import { load, JSON_SCHEMA } from '../vendor/js-yaml.mjs';
 const finite = Number.isFinite;
-const radius = n => finite(n) && n >= 10 && n <= 30;
+export const MIN_RADIUS = 5, MAX_RADIUS = 30, DEFAULT_RADIUS = 10, MAX_ACCURACY = 20;
+const radius = n => finite(n) && n >= MIN_RADIUS && n <= MAX_RADIUS;
 export function parseGame(text) {
   const g = load(text, { schema: JSON_SCHEMA });
   const fail = msg => { throw new Error(msg); };
   if (!g || typeof g !== 'object' || !Array.isArray(g.waypoints) || g.waypoints.length < 2) fail('Hra musí mít alespoň start a cíl.');
-  g.arrivalRadiusM ??= 15;
-  if (!radius(g.arrivalRadiusM)) fail('Poloměr hry musí být číslo od 10 do 30 m.');
+  g.arrivalRadiusM ??= DEFAULT_RADIUS;
+  if (!radius(g.arrivalRadiusM)) fail(`Poloměr hry musí být číslo od ${MIN_RADIUS} do ${MAX_RADIUS} m.`);
   for (const key of ['showDistance', 'showTarget']) { if (g[key] !== undefined && typeof g[key] !== 'boolean') fail(`${key} musí být true nebo false.`); }
   const ids = new Set();
   g.waypoints.forEach((w, i) => {
@@ -15,7 +16,7 @@ export function parseGame(text) {
     if (typeof w.id !== 'string' || !w.id.trim() || ids.has(w.id)) fail(prefix + 'ID musí být neprázdné a jedinečné.');
     ids.add(w.id);
     if (!finite(w.latitude) || Math.abs(w.latitude) > 90 || !finite(w.longitude) || Math.abs(w.longitude) > 180) fail(prefix + 'neplatné souřadnice.');
-    if (w.arrivalRadiusM !== undefined && !radius(w.arrivalRadiusM)) fail(prefix + 'poloměr musí být 10–30 m.');
+    if (w.arrivalRadiusM !== undefined && !radius(w.arrivalRadiusM)) fail(prefix + `poloměr musí být ${MIN_RADIUS}–${MAX_RADIUS} m.`);
     if (typeof w.text !== 'string' || !w.text.trim()) fail(prefix + 'chybí text.');
     if (w.title !== undefined && typeof w.title !== 'string') fail(prefix + 'název musí být text.');
     if (w.hint !== undefined && typeof w.hint !== 'string') fail(prefix + 'nápověda musí být text.');
@@ -35,18 +36,20 @@ export function bearing(a, b) {
   const y = Math.cos(rad(a.latitude)) * Math.sin(rad(b.latitude)) - Math.sin(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.cos(d);
   return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
 }
-export function usable(p, now) {
-  return !!p && finite(p.latitude) && Math.abs(p.latitude) <= 90 && finite(p.longitude) && Math.abs(p.longitude) <= 180 && finite(p.accuracy) && p.accuracy > 0 && p.accuracy <= 20 && finite(p.timestamp) && now - p.timestamp >= 0 && now - p.timestamp <= 10000;
+export function usable(p, now, maxAccuracy = MAX_ACCURACY) {
+  return !!p && finite(p.latitude) && Math.abs(p.latitude) <= 90 && finite(p.longitude) && Math.abs(p.longitude) <= 180 && finite(p.accuracy) && p.accuracy > 0 && p.accuracy <= maxAccuracy && finite(p.timestamp) && now - p.timestamp >= 0 && now - p.timestamp <= 10000;
 }
 export class Arrival {
   reset() { this.since = null; this.last = null; }
   constructor() { this.reset(); }
+  // Auto unlock: within r and the fix is at least as precise as r.
+  // Manual button: 30 s of fixes within 2r with accuracy at most 2r (capped at MAX_ACCURACY).
   update(p, w, r, now) {
-    if (!usable(p, now) || distance(p, w) > 2 * r) { this.reset(); return { auto: false, manual: false }; }
+    if (!usable(p, now, Math.min(MAX_ACCURACY, 2 * r)) || distance(p, w) > 2 * r) { this.reset(); return { auto: false, manual: false }; }
     if (this.last !== null && (p.timestamp - this.last > 10000 || p.timestamp < this.last)) this.reset();
     this.since ??= p.timestamp;
     this.last = p.timestamp;
-    return { auto: distance(p, w) <= r, manual: p.timestamp - this.since >= 30000 };
+    return { auto: distance(p, w) <= r && p.accuracy <= r, manual: p.timestamp - this.since >= 30000 };
   }
 }
 export function newState() { return { index: 0, unlocked: false, answers: [], arrivals: [], startedAt: null, finishedAt: null }; }

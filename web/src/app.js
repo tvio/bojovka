@@ -107,8 +107,9 @@ async function boot() {
     let status = errorText || (!position ? 'Čekám na polohu…' : `Přesnost ±${Math.round(position.accuracy)} m · před ${Math.max(0,Math.floor(age / 1000))} s`);
     if (age >= 30000) status += ' · Nedaří se určit aktuální polohu. Zkontroluj oprávnění a přesuň se na otevřenější místo.';
     else if (stale) status += ' · Poloha je zastaralá.';
-    else if (position?.accuracy > 20) status += ' · Poloha je nepřesná, přesuň se na otevřenější místo.';
-    $('#status').textContent = status; $('#status').classList.toggle('warn', stale || !!errorText || position?.accuracy > 20);
+    const needed = current() ? current().arrivalRadiusM ?? game.arrivalRadiusM : Infinity, imprecise = position?.accuracy > needed;
+    if (!(age >= 30000) && !stale && imprecise) status += ` · Poloha je nepřesná (stanoviště potřebuje ±${needed} m), přesuň se na otevřenější místo.`;
+    $('#status').textContent = status; $('#status').classList.toggle('warn', stale || !!errorText || imprecise);
     $('#time').textContent = duration(state.startedAt === null ? 0 : now - state.startedAt);
     if (useCompass && now - headingAt > 5000) { useCompass = false; $('#orientation').textContent = 'Kompas nedostupný · sever'; }
     if (position && current()) {

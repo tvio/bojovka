@@ -31,9 +31,68 @@ Editor podporuje formulář stanovišť, import, přidávání, řazení a expor
 
 GPS souřadnice v editoru vlož do jediného pole jako `48.8078519N, 16.6407364E` z Mapy.com. Podporuje také S/W a dvojici desetinných čísel `48.8078519, 16.6407364`. V YAML se ukládají jako samostatná čísla `latitude` a `longitude`.
 
-První bod musí mít typ `start`, poslední `finish`, prostřední `question` nebo `task`. Každý bod má jedinečné `id`, `latitude`, `longitude` a `text`; `title` a `hint` jsou volitelné. Otázka má pole `options` a jeden `correctAnswer` (index od nuly). Viz ukázkový soubor. `arrivalRadiusM` je 10–30 m, výchozí 15, přepisovatelný u bodu. `showDistance` (výchozí true) a `showTarget` (výchozí false) řídí nápovědu navigace.
+První bod musí mít typ `start`, poslední `finish`, prostřední `question` nebo `task`. Každý bod má jedinečné `id`, `latitude`, `longitude` a `text`; `title` a `hint` jsou volitelné. Otázka má pole `options` a jeden `correctAnswer` (index od nuly). Viz ukázkový soubor. `showDistance` (výchozí true) a `showTarget` (výchozí false) řídí nápovědu navigace.
+
+### Poloměr a přesnost GPS
+
+`arrivalRadiusM` je 5–30 m, výchozí 10, a jde ho přepsat u jednotlivého bodu.
+
+- **Automatické odemčení:** hráč je od bodu nejvýš `arrivalRadiusM` metrů **a zároveň** telefon hlásí přesnost aspoň tak dobrou jako poloměr. Při poloměru 5 m tedy musí být přesnost ±5 m nebo lepší.
+- **Tlačítko „Jsem na místě“:** objeví se po 30 s nepřetržitých měření do dvojnásobku poloměru, s přesností nejvýš dvojnásobek poloměru (max. ±20 m). Takový příchod se ve výsledcích počítá jako ruční.
+- **Vzdálenost bodů:** sousední stanoviště musí být od sebe dál než součet jejich poloměrů, jinak jdou odemknout z jednoho místa. Editor na to upozorní. Prakticky volte rozestupy aspoň 20–30 m.
+
+Orientačně: velká trasa v parku 15 m, malá trasa kolem domu 5–8 m. U zdí a pod stromy mívá telefon přesnost horší než ±10 m; pak pomůže tlačítko „Jsem na místě“ nebo poloměr zvětšit.
+
+### Postup: nová hra (např. kolem domu)
+
+1. `npm start` a otevři editor: http://localhost:5173/?mode=edit&game=lucni-stezka (ukázka slouží jako šablona).
+2. Do pole **Název souboru** napiš název hry, např. `barak` (malá písmena, čísla, pomlčky).
+3. Uprav **Poloměr hry** (pro dům 5–8 m) a u každého stanoviště vlož GPS z Mapy.com (pravým tlačítkem na místo → zkopírovat souřadnice), název, text a typ. Další body přidáš tlačítkem **Přidat stanoviště před cíl**.
+4. Zkontroluj, že editor nehlásí příliš blízká stanoviště, a klikni **Stáhnout YAML**.
+5. Ulož soubor do `web/games/`, např. `mv ~/Downloads/barak.yaml web/games/`.
+6. Vyzkoušej simulaci: http://localhost:5173/?game=barak&dev=1 (klik do mapy, „Na aktuální bod“, „Jít po trase“).
+7. `git add web/games/barak.yaml && git commit -m "Nová hra: barak" && git push`. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
 
 Čas začíná potvrzením startu a končí potvrzením cíle. Hodnocení se zobrazí až na konci. Průběh je v localStorage, oddělený podle hry, obsahu trasy a režimu. Změna trasy zahájí nový průběh; starý se nepřiřadí k jiným otázkám. Odemykání funguje jen ve viditelné aplikaci a s novým měřením po návratu. Aplikace se podle dostupnosti pokouší udržet obrazovku rozsvícenou.
+
+**Příklad YAML struktury** (`web/games/barak.yaml`):
+```yaml
+arrivalRadiusM: 8
+showDistance: true
+showTarget: false
+waypoints:
+  - id: start-barak
+    type: start
+    title: Start
+    latitude: 50.1234567
+    longitude: 14.5678901
+    text: "Vítej na trase kolem baráky!"
+    hint: "Start je u baráky."
+  - id: otazka-1
+    type: question
+    title: Která strana?
+    latitude: 50.1235000
+    longitude: 14.5680000
+    text: "Kudy jdeš?"
+    options:
+      - Vlevo
+      - Vpravo
+      - Přímo
+    correctAnswer: 1
+    hint: "Podívej se na zem."
+  - id: ukol-1
+    type: task
+    title: Fyzická úloha
+    latitude: 50.1236000
+    longitude: 14.5681000
+    text: "Skákej 10x na jedné noze."
+  - id: finish-barak
+    type: finish
+    title: Konec!
+    latitude: 50.1237000
+    longitude: 14.5682000
+    text: "Gratuluji, zvládl jsi to!"
+```
 
 ## Offline
 

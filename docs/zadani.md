@@ -48,9 +48,9 @@ První verze je určena pro otevřený terén mimo les. Cílem je ověřit zákl
 - Orientace kurzoru: vůči severu vs. vůči natočení telefonu (kompas). Oboje s přepínačem.
 
 #### Dosažení stanoviště ve verzi 1 (otevřený terén)
-- Pevný poloměr `arrivalRadiusM` má výchozí hodnotu **15 m**. V YAML jej lze nastavit pro celou hru a přepsat u stanoviště v rozmezí **10–30 m**; pro první ověření použít 15 m. Poloměr se podle nepřesnosti automaticky nezvětšuje. Stejná pravidla platí pro start a cíl.
+- Pevný poloměr `arrivalRadiusM` má výchozí hodnotu **10 m**. V YAML jej lze nastavit pro celou hru a přepsat u stanoviště v rozmezí **5–30 m** (malá trasa kolem domu 5–8 m, park 15 m). Změněno 2026-12-20 po testu kolem domu: s 15 m a přesností 20 m šly všechny blízké body odemknout z jednoho místa. Poloměr se podle nepřesnosti automaticky nezvětšuje. Stejná pravidla platí pro start a cíl.
 - Vzdálenost `d` počítat v metrech mezi polohou hráče a stanovištěm (např. haversinovou formulí), bez nadmořské výšky. Souřadnice jsou WGS84, šířka/délka ve stupních.
-- Pro příchod přijímat pouze platné souřadnice s konečnou hodnotou `0 < accuracy <= 20 m` a stářím nejvýše **10 s** podle `position.timestamp`. Odemknout pouze aktuální stanoviště při `d <= arrivalRadiusM`. Toto je herní tolerance, nikoli důkaz skutečné vzdálenosti; první verze přijímá možnost drobného předčasného odemčení vlivem chyby polohy.
+- Pro příchod přijímat pouze platné souřadnice s konečnou hodnotou `0 < accuracy <= 20 m` a stářím nejvýše **10 s** podle `position.timestamp`. Odemknout pouze aktuální stanoviště při `d <= arrivalRadiusM` a zároveň `accuracy <= arrivalRadiusM`. Ruční pomoc vyžaduje `d <= 2 × arrivalRadiusM` a `accuracy <= min(20, 2 × arrivalRadiusM)`. Toto je herní tolerance, nikoli důkaz skutečné vzdálenosti; první verze přijímá možnost drobného předčasného odemčení vlivem chyby polohy.
 - Odemčený úkol zůstane dostupný i po vzdálení nebo výpadku. Na další stanoviště přejít až po odpovědi/potvrzení; odemčení i odpověď ukládat do stavu hry.
 - Ruční pomoc: pokud vyhovující polohy ukazují nepřetržitě alespoň **30 s** vzdálenost `d <= 2 * arrivalRadiusM`, nabídnout „Jsem na místě“. Čekání začíná prvním vyhovujícím měřením, mezi měřeními smí být nejvýše 10 s. Vzdálení, horší přesnost nebo zastarání resetuje čekání a skryje tlačítko. Podmínky ověřit i při kliknutí. Potvrzení odemkne aktuální stanoviště a uloží se jako ruční příchod. Pro rodinnou hru přijímáme možnost zneužití této pomoci.
 - Přesnost nad 20 m: zobrazit „Poloha je nepřesná, přesuň se na otevřenější místo“, polohu používat jen orientačně a neodemknout nové stanoviště ani ruční pomoc. Už otevřený úkol lze dokončit.
@@ -124,7 +124,7 @@ Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https
 ## 9. Datový model
 - (Faze 1), start, cil,  stanoviště, otázka, odpověď, průběh hry, hráč.
 - (Fáze 1) uložení v localStorage.
-- YAML: volitelné číselné `arrivalRadiusM` na úrovni hry (výchozí 15) i stanoviště (přebírá hodnotu hry). Povolený rozsah 10–30 m; neplatnou hodnotu odmítnout s vysvětlením. Ostatní GPS limity ze sekce 5.2 jsou konstanty aplikace.
+- YAML: volitelné číselné `arrivalRadiusM` na úrovni hry (výchozí 10) i stanoviště (přebírá hodnotu hry). Povolený rozsah 5–30 m; editor upozorní, když jsou sousední stanoviště blíž než součet jejich poloměrů; neplatnou hodnotu odmítnout s vysvětlením. Ostatní GPS limity ze sekce 5.2 jsou konstanty aplikace.
 
 Příklad části YAML (ostatní údaje vynechány):
 
