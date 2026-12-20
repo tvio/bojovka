@@ -98,7 +98,9 @@ waypoints:
 
 Service worker uloží aplikaci a načtené trasy po prvním úspěšném online načtení. Počkej na jeho instalaci před odpojením; při prvním otevření bez internetu není co načíst. Otázky a navigace fungují i bez mapy. Veřejné OSM dlaždice se hromadně nestahují ani neukládají přes service worker: [podmínky OSM](https://operations.osmfoundation.org/policies/tiles/) přednačítání pro offline použití nepovolují. Offline mapové balíčky vyžadují jiný zdroj a jsou odložené.
 
-Po změně souborů aplikace (`web/src`, `web/vendor`, `web/index.html`) zvyš verzi cache v `web/sw.js`; nová verze se aktivuje po uzavření starých záložek. Trasy v `web/games/` se při online načtení stahují vždy znovu, verzi cache kvůli nim měnit nemusíš.
+Service worker bere soubory aplikace i trasy přednostně ze serveru (síť napřed, cache jako záloha). Bez internetu, nebo když server neodpoví do 4 s, použije uloženou verzi. Po změně kódu nebo trasy proto stačí obyčejné obnovení stránky, a to na localhostu i na telefonu po nasazení. Zavírat záložky ani dělat Ctrl+Shift+R není potřeba. Nová verze `web/sw.js` převezme řízení hned. Verzi cache v `web/sw.js` stačí zvýšit při změně seznamu souborů nebo samotného service workeru; staré cache se pak smažou.
+
+Již otevřená stránka nový kód sama nenačte, ten se použije až při dalším načtení. Rozehraný průběh zůstává uložený.
 
 ## Nasazení na GitHub Pages
 
