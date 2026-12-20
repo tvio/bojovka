@@ -36,8 +36,10 @@ async function boot() {
   const arrival = new Arrival();
   let mockPosition = { latitude: game.waypoints[0].latitude - .00035, longitude: game.waypoints[0].longitude }, walking = false, mockError = '';
   function current() { return game.waypoints[state.index]; }
-  function offline() { $('#offline').textContent = !navigator.onLine || tilesFailed ? 'Mapa může chybět. Šipka a načtená hra fungují dál.' : ''; }
-  addEventListener('online', () => { tilesFailed = false; offline(); }); addEventListener('offline', offline); offline();
+  // Online/offline listeners live only as long as the game screen; finish() aborts them.
+  const gameEvents = new AbortController();
+  function offline() { const el = $('#offline'); if (el) el.textContent = !navigator.onLine || tilesFailed ? 'Mapa může chybět. Šipka a načtená hra fungují dál.' : ''; }
+  addEventListener('online', () => { tilesFailed = false; offline(); }, { signal: gameEvents.signal }); addEventListener('offline', offline, { signal: gameEvents.signal }); offline();
   map.on('dragstart', () => { follow = false; });
   $('#center').onclick = () => { follow = true; if (position) map.setView([position.latitude, position.longitude], map.getZoom()); };
   function displayProgress() {
@@ -92,7 +94,8 @@ async function boot() {
   }
   function duration(ms) { const s = Math.max(0,Math.floor(ms / 1000)); return `${Math.floor(s / 60).toString().padStart(2,'0')}:${(s % 60).toString().padStart(2,'0')}`; }
   function finish() {
-    stopWatch(); clearInterval(timer); wake?.release();
+    stopWatch(); clearInterval(timer); wake?.release(); gameEvents.abort();
+    try { map.remove(); } catch {}
     const result = score(state,game);
     root.innerHTML = `<section class="summary"><div class="eyebrow">Bojovka dokončena${mock ? ' · test' : ''}</div><h1>${esc(slug)}</h1><h2>Cesta je za tebou!</h2><div class="score">${result.correct} / ${result.total}</div><p>Správné odpovědi · čas <strong>${duration(state.finishedAt - state.startedAt)}</strong></p>${game.waypoints.map((w,i) => w.type === 'question' ? `<div class="result"><strong>${esc(w.title || w.id)}</strong><p>Tvoje odpověď: ${esc(w.options[state.answers[i]])}<br>Správná odpověď: ${esc(w.options[w.correctAnswer])}</p></div>` : '').join('')}<p class="muted">Splněné úkoly: ${game.waypoints.filter(w => w.type === 'task').length}. Ruční příchody: ${state.arrivals.filter(a => a?.manual).length}.</p><button id="restart">Hrát znovu</button> <a class="button secondary" href="?mode=edit&game=${encodeURIComponent(slug)}">Editor trasy</a></section>`;
     $('#restart').onclick = () => { if (confirm('Smazat tento průběh a začít znovu?')) { save(stateKey, JSON.stringify(newState())); location.reload(); } };

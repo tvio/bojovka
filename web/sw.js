@@ -1,4 +1,4 @@
-const CACHE = 'bojovka-shell-v2';
+const CACHE = 'bojovka-shell-v3';
 const ROOT = new URL('./', self.location).href;
 const FILES = ['index.html','src/app.js','src/core.js','src/editor.js','src/style.css','vendor/leaflet.js','vendor/leaflet.css','vendor/js-yaml.mjs','games/lucni-stezka.yaml'];
 self.addEventListener('install',event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file => new URL(file,ROOT).href)))));

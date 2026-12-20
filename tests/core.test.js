@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseGame, distance, bearing, usable, Arrival, newState, restoreState, answer, score } from '../src/core.js';
-const source = readFileSync(new URL('../games/lucni-stezka.yaml',import.meta.url),'utf8');
+import { parseGame, distance, bearing, usable, Arrival, newState, restoreState, answer, score } from '../web/src/core.js';
+const source = readFileSync(new URL('../web/games/lucni-stezka.yaml',import.meta.url),'utf8');
 const game = parseGame(source), w = { latitude:0,longitude:0 }, p = (meters, timestamp = 100000, accuracy = 10) => ({latitude:meters / 6371000 * 180 / Math.PI,longitude:0,accuracy,timestamp});
 test('YAML accepts defaults and rejects invalid coordinates, radius and question', () => {
   assert.equal(game.arrivalRadiusM,15);

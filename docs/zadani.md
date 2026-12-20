@@ -115,7 +115,7 @@ Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https
 ## 8. Technické řešení
 - Frontend: čistý JavaScript (ES moduly), Leaflet 1.9.4, lokálně přibalený js-yaml 4.1.1. Statická aplikace bez buildu.
 - Použitá API prohlížeče (Geolocation, DeviceOrientation).
-- Spuštění: `python3 -m http.server 5173 --bind 127.0.0.1`. Zdrojové soubory v `src/`, trasy v `games/`, lokální knihovny v `vendor/`. Podrobnosti v README.md.
+- Spuštění: `npm start` (tj. `python3 -m http.server 5173 --bind 127.0.0.1 --directory web`). Web je v `web/`: zdrojové soubory v `web/src/`, trasy v `web/games/`, lokální knihovny v `web/vendor/`. Podrobnosti v README.md.
 - První implementace používá přenositelné odkazy `?game=nazev-souboru`, editor `?mode=edit&game=nazev-souboru`, simulace `?game=nazev-souboru&dev=1`. Čisté URL cesty vyžadují pozdější konfiguraci hostingu.
 - Offline aplikaci a načtené otázky ukládá service worker. Hromadné stahování veřejných OSM dlaždic není povoleno jejich podmínkami; offline mapový balíček z jiného zdroje odkládáme, při výpadku zůstává šipka.
 - Faze 2 Postgres, Python, FastAPI
