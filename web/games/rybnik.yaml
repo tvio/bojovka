@@ -1,0 +1,40 @@
+arrivalRadiusM: 10
+showDistance: true
+showTarget: false
+waypoints:
+  - id: start
+    type: start
+    title: tady zacni
+    latitude: 50.0751875
+    longitude: 14.2397135
+    text: prose jdi
+  - id: bod-2
+    type: task
+    title: jdi dal
+    latitude: 50.0729238
+    longitude: 14.2423421
+    text: nic nedelej
+  - id: bod-3
+    type: task
+    title: zas dal
+    latitude: 50.0719116
+    longitude: 14.246226
+    text: porad stejny ukol
+  - id: bod-4
+    type: task
+    title: porad dal
+    latitude: 50.0723954
+    longitude: 14.2487687
+    text: porad stejny ukol
+  - id: bod-5
+    type: task
+    title: posledni dal
+    latitude: 50.0734541
+    longitude: 14.2485246
+    text: porad stejny ukol
+  - id: bod-6
+    type: finish
+    title: konec
+    latitude: 50.0774511
+    longitude: 14.2423475
+    text: jses v cili, jses borec
