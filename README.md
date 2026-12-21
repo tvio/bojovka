@@ -37,9 +37,16 @@ Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, 
 5. Polohu bodu změníš přetažením značky, nebo vložením souřadnic v detailu (desetinně `48.8078519, 16.6407364` nebo z Mapy.com `48.8078519N, 16.6407364E`). Bod jde přidat i podle souřadnic (**Přidat bod podle souřadnic**).
 6. Pořadí prostředních bodů měníš šipkami ↑/↓ v seznamu nebo přetažením položky myší. Start zůstává první a Cíl poslední. ID bodů se při přečíslování nemění.
 7. **Smazat bod** jde z detailu; hned potom můžeš **Vrátit smazání**. Po smazání Startu/Cíle editor nabídne nastavit první/poslední bod jako Start/Cíl; vyplněný bod se mění až po potvrzení.
-8. **Stáhnout YAML** zkontroluje celou trasu. Chyby se vypíšou jako odkazy na konkrétní bod a pole. Hotový soubor ulož do `web/games/nazev.yaml`, commitni a pushni do `main` – workflow ho nasadí. Odkaz je `?game=nazev`.
+8. Hotovou trasu dostaneš z editoru jedním z tlačítek níže. Každé nejdřív zkontroluje celou trasu; chyby se vypíšou jako odkazy na konkrétní bod a pole. Odkaz na hru je `?game=nazev`, kde `nazev` je **Název souboru**.
 
-Editor nic neukládá na server ani do prohlížeče; při zavření stránky s neexportovanými změnami prohlížeč varuje. Před nahrazením rozpracované trasy (nová trasa, import, použití YAML) se editor zeptá. Čára mezi body ukazuje jen pořadí, ne průchodnou cestu. **Zdrojový YAML** v pokročilých údajích lze upravit ručně; úpravy se projeví až tlačítkem **Použít YAML** a neplatný YAML koncept nezmění.
+| Tlačítko | Co udělá | Kde funguje |
+| --- | --- | --- |
+| **Stáhnout YAML** | Stáhne `nazev.yaml`, který ručně uložíš do `web/games/`, commitneš a pushneš. | všude |
+| **Uložit do games** | Zapíše `nazev.yaml` přímo do vybrané složky. Poprvé vyber `web/games` v repozitáři; prohlížeč si ji zapamatuje (po restartu se jen zeptá na povolení), jinou zvolíš přes **Změnit složku**. Přepsání jiného existujícího souboru potvrzuješ. Na `npm start` je hra hned na `?game=nazev`; na Pages až po commitu a pushi. | Chrome/Edge na počítači (File System Access API); jinde se tlačítko neukáže |
+| **Publikovat na GitHubu** | Otevře na GitHubu nový soubor `web/games/nazev.yaml` s obsahem trasy; stačí dát **Commit changes** a workflow hru za 1–2 min nasadí na https://tvio.github.io/bojovka/?game=nazev. U trasy otevřené z `?game=` místo toho otevře úpravu existujícího souboru a YAML vloží do schránky (Ctrl+A, Ctrl+V). Dlouhá trasa se do odkazu nevejde, pak se také vkládá ze schránky. Nepotřebuje token ani backend, jen přihlášení na GitHubu s právem zápisu. | všude, i z telefonu |
+| **Hrát koncept** / **Koncept v simulaci** | Uloží trasu jen do tohoto prohlížeče a otevře ji v nové kartě na `?draft=nazev` (případně s `&dev=1`). Nic se nezveřejní. Průběh konceptu je oddělený od zveřejněné hry stejného jména; po úpravě v editoru tlačítko stiskni znovu. Koncept jde zpět do editoru přes `?mode=edit&draft=nazev`. | všude, i offline |
+
+Cílový repozitář pro **Publikovat na GitHubu** je konstanta `GITHUB_REPO` ve `web/src/draft.js` (při forku ji změň). Rozpracovaný koncept editor jinak nikam neukládá; při zavření stránky s neexportovanými změnami prohlížeč varuje. Před nahrazením rozpracované trasy (nová trasa, import, použití YAML) se editor zeptá. Čára mezi body ukazuje jen pořadí, ne průchodnou cestu. **Zdrojový YAML** v pokročilých údajích lze upravit ručně; úpravy se projeví až tlačítkem **Použít YAML** a neplatný YAML koncept nezmění.
 
 První bod musí mít typ `start`, poslední `finish`, prostřední `question` nebo `task`. Každý bod má jedinečné `id`, `latitude`, `longitude` a `text`; `title` a `hint` jsou volitelné. Otázka má pole `options` a jeden `correctAnswer` (index od nuly). Viz ukázkový soubor. `showDistance` (výchozí true) a `showTarget` (výchozí false) řídí nápovědu navigace.
 
@@ -57,8 +64,8 @@ Orientačně: velká trasa v parku 15 m, malá trasa kolem domu 5–8 m. U zdí 
 
 1. `npm start`, otevři http://localhost:5173/?mode=edit a dej **Moje poloha** (nebo mapu posuň ručně).
 2. V **Nastavení hry** dej poloměr 5–8 m, zapni **Přidávat body** a naklikej trasu s rozestupy aspoň 20–30 m. Pak **Ukončit trasu**.
-3. Doplň obsah bodů, do **Název souboru** napiš např. `barak` a **Stáhni YAML**.
-4. Ulož soubor do `web/games/`, vyzkoušej simulaci http://localhost:5173/?game=barak&dev=1, commitni a pushni. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
+3. Doplň obsah bodů, do **Název souboru** napiš např. `barak` a vyzkoušej trasu tlačítkem **Koncept v simulaci**.
+4. Dej **Uložit do games** (poprvé vyber složku `web/games`), commitni a pushni. Bez repozitáře po ruce dej **Publikovat na GitHubu** a na GitHubu **Commit changes**. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
 
 Čas začíná potvrzením startu a končí potvrzením cíle. Hodnocení se zobrazí až na konci. Průběh je v localStorage, oddělený podle hry, obsahu trasy a režimu. Změna trasy zahájí nový průběh; starý se nepřiřadí k jiným otázkám. Odemykání funguje jen ve viditelné aplikaci a s novým měřením po návratu. Aplikace se podle dostupnosti pokouší udržet obrazovku rozsvícenou.
 

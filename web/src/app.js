@@ -1,24 +1,28 @@
 import { parseGame, distance, bearing, usable, Arrival, newState, restoreState, answer, score } from './core.js';
 import { initEditor } from './editor.js';
+import { draftStorageKey } from './draft.js';
 const $ = s => document.querySelector(s), root = $('#app');
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params = new URLSearchParams(location.search);
-const slug = params.get('game') || location.pathname.match(/\/bojovka\/([a-z0-9-]+)\/?$/)?.[1] || 'lucni-stezka';
+// ?draft=<slug> plays a route saved by the editor's "Hrát koncept" in this browser only.
+const isDraft = params.has('draft');
+const slug = isDraft ? params.get('draft') : params.get('game') || location.pathname.match(/\/bojovka\/([a-z0-9-]+)\/?$/)?.[1] || 'lucni-stezka';
 const mock = params.get('dev') === '1';
 let storageWarning = false;
 function warnStorage() { if (!storageWarning) { storageWarning = true; const el = document.createElement('div'); el.className = 'storage'; el.textContent = 'Průběh se nedaří uložit. Nezavírej tuto stránku.'; document.body.append(el); } }
 function save(key, value) { try { localStorage.setItem(key, value); } catch { warnStorage(); } }
 function read(key) { try { return localStorage.getItem(key); } catch { warnStorage(); return null; } }
 async function boot() {
-  if (params.get('mode') === 'edit' && !params.has('game')) { initEditor(root, null, null); return; }
+  if (params.get('mode') === 'edit' && !params.has('game') && !isDraft) { initEditor(root, null, null); return; }
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Neplatný název hry v URL.');
   let text;
-  try { const res = await fetch(new URL(`../games/${slug}.yaml`, import.meta.url), { cache: 'no-cache' }); if (!res.ok) throw new Error(`Hra ${slug} nebyla nalezena.`); text = await res.text(); parseGame(text); save(`route:${slug}`, text); }
+  if (isDraft) { text = read(draftStorageKey(slug)); if (!text) throw new Error(`Koncept trasy ${slug} v tomto prohlížeči není. Spusť ho v editoru tlačítkem Hrát koncept.`); }
+  else try { const res = await fetch(new URL(`../games/${slug}.yaml`, import.meta.url), { cache: 'no-cache' }); if (!res.ok) throw new Error(`Hra ${slug} nebyla nalezena.`); text = await res.text(); parseGame(text); save(`route:${slug}`, text); }
   catch (err) { text = read(`route:${slug}`); if (!text) throw err; }
-  if (params.get('mode') === 'edit') { initEditor(root, text, slug); return; }
+  if (params.get('mode') === 'edit') { initEditor(root, text, slug, { fromDraft: isDraft }); return; }
   const game = parseGame(text);
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(game))))].map(n => n.toString(16).padStart(2,'0')).join('');
-  const stateKey = `progress:${mock ? 'mock' : 'real'}:${slug}:${digest}`;
+  const stateKey = `progress:${mock ? 'mock' : 'real'}:${isDraft ? 'draft:' : ''}${slug}:${digest}`;
   let state = newState(), recovered = false;
   const saved = read(stateKey);
   if (saved) { try { state = restoreState(saved, game); } catch { recovered = true; } }
@@ -44,7 +48,7 @@ async function boot() {
   map.on('dragstart', () => { follow = false; });
   $('#center').onclick = () => { follow = true; if (position) map.setView([position.latitude, position.longitude], map.getZoom()); };
   function displayProgress() {
-    $('#progress').textContent = `Stanoviště ${Math.min(state.index + 1, game.waypoints.length)} z ${game.waypoints.length}${mock ? ' · TESTOVACÍ REŽIM' : ''}`;
+    $('#progress').textContent = `Stanoviště ${Math.min(state.index + 1, game.waypoints.length)} z ${game.waypoints.length}${isDraft ? ' · KONCEPT' : ''}${mock ? ' · TESTOVACÍ REŽIM' : ''}`;
     $('#target').textContent = current()?.title || current()?.id || 'Hotovo';
     visited.clearLayers();
     game.waypoints.slice(0, state.index).forEach(w => L.circleMarker([w.latitude, w.longitude], { radius: 7, color: '#247548', fillOpacity: .85 }).bindTooltip(esc(w.title || w.id)).addTo(visited));
@@ -98,7 +102,7 @@ async function boot() {
     stopWatch(); clearInterval(timer); wake?.release(); gameEvents.abort();
     try { map.remove(); } catch {}
     const result = score(state,game);
-    root.innerHTML = `<section class="summary"><div class="eyebrow">Bojovka dokončena${mock ? ' · test' : ''}</div><h1>${esc(slug)}</h1><h2>Cesta je za tebou!</h2><div class="score">${result.correct} / ${result.total}</div><p>Správné odpovědi · čas <strong>${duration(state.finishedAt - state.startedAt)}</strong></p>${game.waypoints.map((w,i) => w.type === 'question' ? `<div class="result"><strong>${esc(w.title || w.id)}</strong><p>Tvoje odpověď: ${esc(w.options[state.answers[i]])}<br>Správná odpověď: ${esc(w.options[w.correctAnswer])}</p></div>` : '').join('')}<p class="muted">Splněné úkoly: ${game.waypoints.filter(w => w.type === 'task').length}. Ruční příchody: ${state.arrivals.filter(a => a?.manual).length}.</p><button id="restart">Hrát znovu</button> <a class="button secondary" href="?mode=edit&game=${encodeURIComponent(slug)}">Editor trasy</a></section>`;
+    root.innerHTML = `<section class="summary"><div class="eyebrow">Bojovka dokončena${mock ? ' · test' : ''}</div><h1>${esc(slug)}</h1><h2>Cesta je za tebou!</h2><div class="score">${result.correct} / ${result.total}</div><p>Správné odpovědi · čas <strong>${duration(state.finishedAt - state.startedAt)}</strong></p>${game.waypoints.map((w,i) => w.type === 'question' ? `<div class="result"><strong>${esc(w.title || w.id)}</strong><p>Tvoje odpověď: ${esc(w.options[state.answers[i]])}<br>Správná odpověď: ${esc(w.options[w.correctAnswer])}</p></div>` : '').join('')}<p class="muted">Splněné úkoly: ${game.waypoints.filter(w => w.type === 'task').length}. Ruční příchody: ${state.arrivals.filter(a => a?.manual).length}.</p><button id="restart">Hrát znovu</button> <a class="button secondary" href="?mode=edit&${isDraft ? 'draft' : 'game'}=${encodeURIComponent(slug)}">Editor trasy</a></section>`;
     $('#restart').onclick = () => { if (confirm('Smazat tento průběh a začít znovu?')) { save(stateKey, JSON.stringify(newState())); location.reload(); } };
   }
   function tick() {

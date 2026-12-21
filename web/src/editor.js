@@ -1,11 +1,29 @@
 import { MIN_RADIUS, MAX_RADIUS } from './core.js';
-import { TYPE_LABEL, emptyDraft, draftFromYaml, draftYaml, exportYaml, validateDraft, formatCoordinates, parseCoordinates, addPoint, canMove, movePoint, deletePoint, restorePoint, allowedTypes, setType, typeChangeNeedsConfirm, isIncomplete, closePairs, indexOf, radiusOf, middleRange } from './draft.js';
+import { TYPE_LABEL, emptyDraft, draftFromYaml, draftYaml, exportYaml, validateDraft, formatCoordinates, parseCoordinates, addPoint, canMove, movePoint, deletePoint, restorePoint, allowedTypes, setType, typeChangeNeedsConfirm, isIncomplete, closePairs, indexOf, radiusOf, middleRange, githubPublish, draftStorageKey } from './draft.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SYMBOL = { start: '▶', task: '✎', question: '?', finish: '⚑' };
 const DEFAULT_VIEW = { center: [49.8, 15.5], zoom: 7 };
 
-export function initEditor(root, source, initialSlug) {
+// The chosen web/games folder handle is kept in IndexedDB so "Uložit do games" does not ask for it every time.
+function handleStore(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('bojovka-editor', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('handles');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction('handles', mode), request = action(tx.objectStore('handles'));
+        tx.oncomplete = () => { db.close(); resolve(request.result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      } catch (err) { db.close(); reject(err); }
+    };
+  });
+}
+
+// source is the route YAML (null = new route); fromDraft means it came from "Hrát koncept", not from web/games.
+export function initEditor(root, source, initialSlug, { fromDraft = false } = {}) {
   let draft = source ? draftFromYaml(source) : emptyDraft();
   let slug = initialSlug || 'nova-trasa';
   let selected = null, adding = !source, lastDeleted = null, dirty = false, yamlEdited = false, showErrors = false;
@@ -37,14 +55,17 @@ export function initEditor(root, source, initialSlug) {
         </section>
         <section class="me-section"><h2>Trasa a soubor</h2>
           <label>Název souboru (bez .yaml)<input id="slug" data-setting="slug" value="${esc(slug)}" pattern="[a-z0-9-]+" required spellcheck="false"></label>
-          <div class="row"><button id="export">Stáhnout YAML</button><label class="button secondary">Načíst YAML<input type="file" id="import" accept=".yaml,.yml" hidden></label><button id="newRoute" class="secondary">Nová trasa</button></div>
-          <p class="muted">Editor nic neukládá na server ani do prohlížeče. Stažený soubor ulož do <code>web/games/</code> a nasaď projekt (push do <code>main</code>); hra pak bude na adrese <code>?game=název-souboru</code>.</p>
+          <div class="row"><button id="export">Stáhnout YAML</button><button id="saveDir" class="secondary" hidden>Uložit do games</button><button id="publish" class="secondary">Publikovat na GitHubu</button></div>
+          <p id="dirInfo" class="muted" hidden>Ukládám do složky <strong id="dirName"></strong>. <button id="changeDir" class="linklike">Změnit složku</button></p>
+          <div class="row"><button id="playDraft" class="secondary">Hrát koncept</button><button id="playDraftDev" class="secondary">Koncept v simulaci</button></div>
+          <div class="row"><label class="button secondary">Načíst YAML<input type="file" id="import" accept=".yaml,.yml" hidden></label><button id="newRoute" class="secondary">Nová trasa</button></div>
+          <p class="muted"><strong>Publikovat na GitHubu</strong> otevře GitHub s předvyplněným souborem <code>web/games/název.yaml</code>; po commitu ho workflow za 1–2 minuty nasadí na <code>?game=název</code>. <span id="saveDirHelp" hidden><strong>Uložit do games</strong> zapíše soubor rovnou do vybrané složky <code>web/games</code> v repozitáři. </span><strong>Hrát koncept</strong> spustí trasu jen v tomto prohlížeči, bez zveřejnění. Rozpracovaný koncept se jinak nikam neukládá.</p>
           <details><summary>Nastavení hry</summary>
             <label>Poloměr hry (${MIN_RADIUS}–${MAX_RADIUS} m)<input data-setting="arrivalRadiusM" type="number" min="${MIN_RADIUS}" max="${MAX_RADIUS}" step="any" value="${esc(draft.settings.arrivalRadiusM)}"></label>
             <label class="check"><input data-setting="showDistance" type="checkbox"> Ukazovat vzdálenost</label>
             <label class="check"><input data-setting="showTarget" type="checkbox"> Ukazovat cílový bod na mapě</label>
           </details>
-          ${initialSlug ? `<p><a class="link" href="?game=${encodeURIComponent(initialSlug)}">Zpět do hry ${esc(initialSlug)}</a></p>` : ''}
+          ${initialSlug ? `<p><a class="link" href="?${fromDraft ? 'draft' : 'game'}=${encodeURIComponent(initialSlug)}">Zpět do ${fromDraft ? 'konceptu' : 'hry'} ${esc(initialSlug)}</a></p>` : ''}
         </section>
         <details class="me-section" id="yamlBox"><summary>Zdrojový YAML (pokročilé)</summary>
           <textarea class="yaml" id="yaml" aria-label="Zdrojový YAML" spellcheck="false"></textarea>
@@ -56,7 +77,15 @@ export function initEditor(root, source, initialSlug) {
     </aside>
   </div>`;
   const $ = s => root.querySelector(s);
-  const feedback = (text, error = false) => { $('#feedback').textContent = text; $('#feedback').className = error ? 'notice' : 'status'; };
+  const feedback = (text, error = false, links = []) => {
+    const el = $('#feedback');
+    el.textContent = text; el.className = error ? 'notice' : 'status';
+    for (const { href, label, external } of links) {
+      const a = Object.assign(document.createElement('a'), { href, textContent: label, className: 'link' });
+      if (external) { a.target = '_blank'; a.rel = 'noopener'; }
+      el.append(' ', a);
+    }
+  };
   const current = () => draft.points.find(p => p.uid === selected) ?? null;
   const narrow = () => matchMedia('(max-width: 760px)').matches;
 
@@ -278,15 +307,95 @@ export function initEditor(root, source, initialSlug) {
     target?.closest('details')?.setAttribute('open', '');
     (target?.matches('div') ? target.querySelector('input') : target)?.focus();
   };
-  $('#export').onclick = () => {
-    if (yamlEdited) { feedback('Zdrojový YAML má nepoužité úpravy. Použij je, nebo je zahoď.', true); $('#yamlBox').open = true; return; }
+  // Every way out of the editor (download, folder, GitHub, draft play) goes through the same full validation.
+  function validYaml() {
+    if (yamlEdited) { feedback('Zdrojový YAML má nepoužité úpravy. Použij je, nebo je zahoď.', true); $('#yamlBox').open = true; return null; }
     const result = exportYaml(draft, slug);
-    if (result.errors) { showErrors = true; renderErrors(); feedback(`Export zablokován: ${result.errors.length} ${result.errors.length === 1 ? 'chyba' : result.errors.length < 5 ? 'chyby' : 'chyb'}. Klikni na chybu a oprav ji.`, true); $('#errors').scrollIntoView({ block: 'nearest' }); return; }
-    const url = URL.createObjectURL(new Blob([result.yaml], { type: 'application/yaml' }));
+    if (result.errors) { showErrors = true; renderErrors(); feedback(`Export zablokován: ${result.errors.length} ${result.errors.length === 1 ? 'chyba' : result.errors.length < 5 ? 'chyby' : 'chyb'}. Klikni na chybu a oprav ji.`, true); $('#errors').scrollIntoView({ block: 'nearest' }); return null; }
+    return result.yaml;
+  }
+  const exported = () => { dirty = false; renderList(); };
+  $('#export').onclick = () => {
+    const yaml = validYaml();
+    if (!yaml) return;
+    const url = URL.createObjectURL(new Blob([yaml], { type: 'application/yaml' }));
     const a = document.createElement('a'); a.href = url; a.download = `${slug}.yaml`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    dirty = false; renderList();
+    exported();
     feedback(`Soubor ${slug}.yaml je připravený ke stažení. Pro zveřejnění ho ulož do web/games/ a nasaď projekt.`);
   };
+
+  // --- save into the web/games folder (File System Access API, Chrome/Edge on a computer) ---------
+  let gamesDir = null, savedName = null;
+  const canSaveToDir = typeof window.showDirectoryPicker === 'function';
+  $('#saveDir').hidden = $('#saveDirHelp').hidden = !canSaveToDir;
+  function showDir() { $('#dirInfo').hidden = !gamesDir; $('#dirName').textContent = gamesDir?.name ?? ''; }
+  if (canSaveToDir) handleStore('readonly', store => store.get('games')).then(dir => { if (dir && !gamesDir) { gamesDir = dir; showDir(); } }).catch(() => {});
+  async function pickDir() {
+    const dir = await window.showDirectoryPicker({ id: 'bojovka-games', mode: 'readwrite' });
+    if (dir.name !== 'games' && !confirm(`Vybraná složka se jmenuje „${dir.name}“, ne „games“. Hra načítá trasy ze složky web/games. Přesto ukládat sem?`)) return null;
+    gamesDir = dir; savedName = null; showDir();
+    try { await handleStore('readwrite', store => store.put(dir, 'games')); } catch {} // remembering the folder is only a convenience
+    return dir;
+  }
+  async function writable(dir) {
+    const mode = { mode: 'readwrite' };
+    return dir && (await dir.queryPermission(mode) === 'granted' || await dir.requestPermission(mode) === 'granted');
+  }
+  async function saveToDir(forcePick) {
+    const yaml = validYaml();
+    if (!yaml) return;
+    const name = `${slug}.yaml`, game = slug;
+    try {
+      const dir = !forcePick && await writable(gamesDir) ? gamesDir : await pickDir();
+      if (!dir) { feedback('Ukládání zrušeno.'); return; }
+      let exists = true;
+      try { await dir.getFileHandle(name); } catch (err) { if (err.name !== 'NotFoundError') throw err; exists = false; }
+      const ownFile = name === savedName || (game === initialSlug && !fromDraft);
+      if (exists && !ownFile && !confirm(`Soubor ${name} ve složce ${dir.name} už existuje. Přepsat ho?`)) { feedback('Ukládání zrušeno, soubor zůstal beze změny.'); return; }
+      const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      await out.write(yaml); await out.close();
+      savedName = name; exported();
+      feedback(`Uloženo do ${dir.name}/${name}.`, false, [{ href: `?game=${encodeURIComponent(game)}`, label: `Otevřít hru ${game}`, external: true }]);
+    } catch (err) {
+      if (err.name === 'AbortError') feedback('Ukládání zrušeno.');
+      else feedback(`Soubor se nepodařilo uložit: ${err.message}`, true);
+    }
+  }
+  $('#saveDir').onclick = () => saveToDir(false);
+  $('#changeDir').onclick = () => saveToDir(true);
+
+  // --- publish through GitHub's web editor --------------------------------------------------------
+  $('#publish').onclick = async () => {
+    const yaml = validYaml();
+    if (!yaml) return;
+    const existing = slug === initialSlug && !fromDraft, link = githubPublish(slug, yaml, { existing });
+    let copied = false;
+    // Copy before opening the tab: the clipboard refuses writes once the page loses focus.
+    try { await navigator.clipboard.writeText(yaml); copied = true; } catch {}
+    window.open(link.url, '_blank', 'noopener');
+    exported();
+    const paste = copied ? 'Obsah nahraď YAML ze schránky (Ctrl+A, Ctrl+V)' : 'Schránka není dostupná: obsah zkopíruj ze Zdrojového YAML níže';
+    const text = existing ? `GitHub otevře úpravu souboru ${link.path}. ${paste} a dej Commit changes.`
+      : link.needsPaste ? `GitHub otevře nový soubor ${link.path}. Trasa je na odkaz moc dlouhá. ${paste} a dej Commit changes.`
+      : `GitHub otevře nový soubor ${link.path} s obsahem trasy. Zkontroluj ho a dej Commit changes.`;
+    feedback(`${text} Po nasazení (1–2 min) bude hra na adrese ${link.gameUrl}.`, false, [
+      existing ? { href: link.newUrl, label: 'Je to nová hra? Vytvořit soubor', external: true } : { href: link.editUrl, label: 'Soubor už existuje? Upravit ho', external: true },
+      { href: link.gameUrl, label: 'Otevřít nasazenou hru', external: true },
+    ]);
+  };
+
+  // --- play the draft in this browser without publishing --------------------------------------------
+  function playDraft(simulated) {
+    const yaml = validYaml();
+    if (!yaml) return;
+    try { localStorage.setItem(draftStorageKey(slug), yaml); }
+    catch { feedback('Koncept se nepodařilo uložit do prohlížeče (úložiště je plné nebo zakázané).', true); return; }
+    const href = `?draft=${encodeURIComponent(slug)}${simulated ? '&dev=1' : ''}`;
+    const opened = window.open(href, '_blank');
+    feedback(`Koncept ${slug} je uložený v tomto prohlížeči${opened ? ' a otevřel se v nové kartě' : ''}. Editor zůstává otevřený, změny do hry přeneseš dalším stiskem.`, false, [{ href, label: 'Otevřít koncept', external: true }]);
+  }
+  $('#playDraft').onclick = () => playDraft(false);
+  $('#playDraftDev').onclick = () => playDraft(true);
 
   // --- settings, file actions, YAML ------------------------------------
   function syncSettingsInputs() {

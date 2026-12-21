@@ -79,6 +79,8 @@ Varianty:
 | **Export ke stažení + ruční commit do repa** | všude | ← doporučeno; Fáze 1 zůstane opravdu statická |
 | **Odložit editor do Fáze 2** | — | v Fázi 1 psát YAML rukou v editoru |
 
+*Aktualizace 2026-12-21:* stažení zůstává jako cesta, která funguje všude. Navíc editor umí zapsat soubor do `web/games/` přes File System Access API (Chrome/Edge na počítači) a otevřít na GitHubu předvyplněný commit nového souboru (všude, bez backendu). Podrobnosti v `zadani-mapovy-editor.md`, sekce 10.
+
 **[?] Navazující nezodpovězená otázka: jak se hráč dostane ke konkrétní bojovce?** V zadání chybí. Nabízí se URL `hay.cz/#/hra/lesni-stezka` + QR kód, který organizátor pošle nebo vytiskne na start.
 
 ---
