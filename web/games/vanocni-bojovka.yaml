@@ -1,0 +1,175 @@
+arrivalRadiusM: 10
+showDistance: true
+showTarget: false
+title: Vánoční bojovka
+waypoints:
+  - id: start
+    type: start
+    title: Vánoční bojovka
+    latitude: 50.0801346
+    longitude: 14.2448473
+    text: >-
+      Dnes v ranních hodinách došlo k závažné poruše Ježíškova navigačního systému. Několik milionů
+      dárků je připraveno k doručení, ale Ježíšek bohužel neví, kde kdo bydlí.
+
+
+      Vánoční centrála proto povolala tři speciálně vybrané agenty.
+
+
+      Vaším úkolem je projít všechna kontrolní stanoviště, prokázat své schopnosti a obnovit vánoční
+      navigační systém.
+
+
+      V případě neúspěchu budou všechny dárky nahrazeny ponožkami.
+
+
+      Hodně štěstí!
+  - id: bod-2
+    type: question
+    title: Záludná otázka
+    latitude: 50.0782154
+    longitude: 14.2422107
+    text: |
+      Jak se jmenuje americký kolega našeho Ježíška?
+    hint: Prskání prskavek
+    options:
+      - A) Merry Christmas
+      - B) Santa Claus
+      - C) Donald Trump
+      - D) Harry Potter
+    correctAnswer: 1
+  - id: bod-3
+    type: question
+    title: Superschopnosti Ježíška
+    latitude: 50.0761756
+    longitude: 14.2396411
+    text: >-
+      Která speciální schopnost umožňuje Ježíškovi každoročně doručit dárky, aniž by ho děti
+      spatřily?
+    hint: Zmrzlina
+    options:
+      - A) Dokáže se proměnit v bramborový salát.
+      - B) Dokáže zhypnotizovat všechny rodiče.
+      - C) Dokáže být neviditelný.
+      - D) Má řidičský průkaz na všechny druhy vozidel.
+    correctAnswer: 2
+  - id: bod-4
+    type: task
+    title: Hlasová autentizace
+    latitude: 50.0744714
+    longitude: 14.2399174
+    text: |-
+      Vánoční centrála potřebuje ověřit, že jste skuteční lidé a nikoliv roboti.
+
+      Zazpívejte společně alespoň jednu sloku libovolné vánoční koledy.
+
+      Všichni tři musí zpívat. Pouhé otevírání pusy se nepočítá.
+    hint: do lesa
+  - id: bod-5
+    type: question
+    title: Propojení herních světů
+    latitude: 50.0719116
+    longitude: 14.2463869
+    text: >-
+      Kvůli poruše navigace se pomíchaly tři herní světy. Každý člen týmu musí vyřešit jednu část
+      otázky.
+
+
+      První agentka: Jakou barvu má Marioova čepice?
+
+      Druhá agentka: Jak se jmenuje Mariův bratr?
+
+      Třetí agent: Jaké zaklínačské znamení se používá k vytvoření ochranného štítu?
+    hint: porad dal okolo
+    options:
+      - "A\tČervená\t  Luigi\tIgni"
+      - "B\tZelená\tLuigi\tQuen"
+      - "C\tČervená\tWario\tQuen"
+      - "D\tČervená\tLuigi\tQuen"
+      - "E\tZelená\tWario\tAard"
+    correctAnswer: 3
+  - id: bod-6
+    type: task
+    title: Vycvik sobu
+    latitude: 50.0719977
+    longitude: 14.249627
+    text: |-
+      Jeden ze sobů se dnes ráno přejedl cukrovím a není schopen služby.
+
+      Musíte prokázat, že ho dokážete v případě potřeby zastoupit.
+
+      Každý člen týmu musí provést:
+      - 5 dřepů.
+      - 5 výskoků.
+      - 10 metrů chůze jako tučňák.
+      - Předvést zvuk, který podle něj vydává spokojený sob.
+    hint: velka krizovatka uprostred lesa
+  - id: bod-7
+    type: question
+    title: Vanoční tradice
+    latitude: 50.0716654
+    longitude: 14.253433
+    text: |-
+      Co byste podle české vánoční tradice měli večer spatřit, pokud se budete celý den postit?
+      -
+    hint: okolo kaly
+    options:
+      - A) Zlaté prasátko
+      - B) Stříbrného kapra
+      - C) Létajícího soba
+      - '- D) Tatínka, jak tajně ujídá cukroví v kuchyni.'
+    correctAnswer: 0
+  - id: bod-8
+    type: task
+    title: Důkaz existence týmu
+    latitude: 50.0724315
+    longitude: 14.257223
+    text: |-
+      Vánoční centrála požaduje fotografickou dokumentaci úspěšně probíhající mise.
+
+      Pořiďte společnou fotografii, na které:
+      - Jeden představuje vánoční stromeček.
+      - Druhý představuje kapra.
+      - Třetí představuje Ježíška, který právě zjistil, že zapomněl všechny dárky doma.
+      Fotografii může pořídit doprovod.
+    hint: Pořád dál dokola
+  - id: bod-9
+    type: task
+    title: Zkouška nenápadnosti
+    latitude: 50.0707737
+    longitude: 14.2562521
+    text: >-
+      Ježíšek musí být při doručování dárků naprosto neslyšný. Vydržte všichni 30 sekund bez
+      jediného slova, smíchu nebo jiného úmyslného zvuku.
+    hint: Drž se u rybník co nejbíže
+  - id: bod-10
+    type: task
+    title: Poslední vánoční zkouška
+    latitude: 50.0695238
+    longitude: 14.2554018
+    text: >-
+      Vánoční centrála zjistila, že umíte zpívat, počítat, přemýšlet i spolupracovat. Zbývá poslední
+      zkouška.
+
+
+      Každý člen týmu musí říct o každém ze svých sourozenců jednu věc, kterou na něm má rád.
+    hint: stejná jako minule
+  - id: bod-11
+    type: finish
+    title: Navigace obnovena
+    latitude: 50.0694463
+    longitude: 14.2541224
+    text: |-
+      SPOJENÍ S JEŽÍŠKEM OBNOVENO
+
+      ✅ Navigační systém funkční
+      ✅ Adresa vašeho bydliště nalezena
+      ✅ Dárky připraveny k expedici
+      ✅ Náhradní dodávka ponožek zrušena
+
+      Všem třem agentům děkujeme za záchranu letošních Vánoc.
+
+      Nyní se vraťte na základnu, kde vás čeká další důležitá část mise  a to koukání na pohádky.
+
+      Veselé Vánoce!
+    hint: Že by cíl?
