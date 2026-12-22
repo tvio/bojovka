@@ -41,6 +41,11 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
       <div id="addHint" class="me-hint" hidden>Klepni do mapy. První bod je Start, další jsou Úkoly.</div>
       <div id="mapNotice" class="me-mapnotice" hidden>Mapový podklad se nenačetl. Body můžeš dál přetahovat nebo je přidat podle souřadnic v panelu.</div>
     </div>
+    <dialog id="pasteDialog" class="me-paste" aria-labelledby="pasteTitle"><h2 id="pasteTitle">Vlož trasu na GitHubu</h2><p id="pasteWhy"></p>
+      <ol><li>Klepni na <strong>Otevřít GitHub</strong>.</li><li id="pasteStep"></li><li>Dole dej <strong>Commit changes</strong>.</li></ol>
+      <p id="pasteClip" class="notice" role="status"></p>
+      <details id="pasteManual"><summary>Schránka nefunguje? Zkopíruj text ručně</summary><textarea id="pasteText" readonly rows="6" spellcheck="false"></textarea></details>
+      <div class="row"><button id="pasteOpen">Otevřít GitHub</button><button id="pasteCopy" class="secondary">Zkopírovat znovu</button><button id="pasteClose" class="secondary">Zrušit</button></div></dialog>
     <aside class="me-panel" id="panel">
       <div class="me-head"><div><div class="eyebrow"><a class="link" href="../admin/">← Trasy</a> · Editor bojovky</div><strong id="summary"></strong></div><button id="togglePanel" class="secondary me-toggle" aria-expanded="true" aria-controls="panelBody">Sbalit</button></div>
       <div class="me-body" id="panelBody">
@@ -423,24 +428,41 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
   $('#changeDir').onclick = () => saveToDir(true);
 
   // --- publish through GitHub's web editor --------------------------------------------------------
+  // GitHub takes new content only from a short link; a long route or an existing file has to be pasted there.
+  // That step is easy to miss on a phone (the panel is collapsed), so it gets its own dialog before GitHub opens.
+  async function copyYaml(yaml) { try { await navigator.clipboard.writeText(yaml); return true; } catch { return false; } }
+  function published(link, existing) {
+    exported();
+    feedback(`Po commitu na GitHubu a nasazení (1–2 min) bude hra na adrese ${link.gameUrl}.`, false, [
+      existing ? { href: link.newUrl, label: 'Je to nová hra? Vytvořit soubor', external: true } : { href: link.editUrl, label: 'Soubor už existuje? Upravit ho', external: true },
+      { href: link.gameUrl, label: 'Otevřít nasazenou hru', external: true },
+    ]);
+  }
+  let pending = null;
   $('#publish').onclick = async () => {
     const yaml = validYaml();
     if (!yaml) return;
     const existing = slug === initialSlug && !fromDraft, link = githubPublish(slug, yaml, { existing });
-    let copied = false;
-    // Copy before opening the tab: the clipboard refuses writes once the page loses focus.
-    try { await navigator.clipboard.writeText(yaml); copied = true; } catch {}
-    window.open(link.url, '_blank', 'noopener');
-    exported();
-    const paste = copied ? 'Obsah nahraď YAML ze schránky (Ctrl+A, Ctrl+V)' : 'Schránka není dostupná: obsah zkopíruj ze Zdrojového YAML níže';
-    const text = existing ? `GitHub otevře úpravu souboru ${link.path}. ${paste} a dej Commit changes.`
-      : link.needsPaste ? `GitHub otevře nový soubor ${link.path}. Trasa je na odkaz moc dlouhá. ${paste} a dej Commit changes.`
-      : `GitHub otevře nový soubor ${link.path} s obsahem trasy. Zkontroluj ho a dej Commit changes.`;
-    feedback(`${text} Po nasazení (1–2 min) bude hra na adrese ${link.gameUrl}.`, false, [
-      existing ? { href: link.newUrl, label: 'Je to nová hra? Vytvořit soubor', external: true } : { href: link.editUrl, label: 'Soubor už existuje? Upravit ho', external: true },
-      { href: link.gameUrl, label: 'Otevřít nasazenou hru', external: true },
-    ]);
+    if (!link.needsPaste) { window.open(link.url, '_blank', 'noopener'); published(link, existing); return; }
+    // Copy before anything else: the clipboard refuses writes once the page loses focus.
+    const copied = await copyYaml(yaml);
+    pending = { yaml, link, existing };
+    $('#pasteWhy').textContent = existing ? `Upravuješ existující soubor ${link.path}. GitHub otevře jeho úpravu a obsah je potřeba nahradit trasou ze schránky.`
+      : `Trasa je na odkaz moc dlouhá, GitHub ji v odkazu nepřijme. Otevře prázdný soubor ${link.path} a trasu do něj vložíš ze schránky.`;
+    $('#pasteStep').textContent = existing ? 'Klepni do obsahu souboru, označ vše a vlož (telefon: podrž prst → Vybrat vše → Vložit; počítač: Ctrl+A, Ctrl+V).'
+      : 'Klepni do prázdného obsahu souboru a vlož (telefon: podrž prst → Vložit; počítač: Ctrl+V).';
+    $('#pasteClip').textContent = copied ? 'Trasa je zkopírovaná ve schránce.' : 'Schránka není dostupná: zkopíruj text níže ručně.';
+    $('#pasteText').value = yaml; $('#pasteManual').open = !copied;
+    $('#pasteDialog').showModal();
   };
+  $('#pasteCopy').onclick = async () => { if (pending) $('#pasteClip').textContent = await copyYaml(pending.yaml) ? 'Trasa je znovu zkopírovaná ve schránce.' : 'Schránka není dostupná: zkopíruj text níže ručně.'; };
+  $('#pasteOpen').onclick = async () => {
+    if (!pending) return;
+    await copyYaml(pending.yaml); // again, in case something else was copied meanwhile
+    window.open(pending.link.url, '_blank', 'noopener');
+    $('#pasteDialog').close(); published(pending.link, pending.existing); pending = null;
+  };
+  $('#pasteClose').onclick = () => { $('#pasteDialog').close(); pending = null; };
 
   // --- play the draft in this browser without publishing --------------------------------------------
   function playDraft(simulated) {

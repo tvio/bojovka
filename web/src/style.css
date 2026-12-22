@@ -26,3 +26,4 @@ button.danger{background:#fbe9e7;color:#9b2c1f}.me-undo{background:#eaf0fb;paddi
 .home.admin .button:not(.secondary){background:#5b2bb5}.home.admin .button.secondary{background:#f0e9fb;color:#4b2390}
 @media(max-width:600px){.home{margin:0;border-radius:0;padding:22px;min-height:100dvh}}
 .routeupdate{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 0;padding:8px 10px;font-size:.85rem}.routeupdate button{padding:6px 11px;font-size:.85rem}
+.me-paste ol{padding-left:20px;line-height:1.5}.me-paste li{margin:6px 0}.me-paste textarea{width:100%;font-family:monospace;font-size:.8rem;margin-top:6px}.me-paste .row{margin-top:12px}

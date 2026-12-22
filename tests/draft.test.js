@@ -108,6 +108,11 @@ test('GitHub publish links: prefilled new file, edit of an existing file, long r
   assert.equal(new URL(long.url).searchParams.has('value'), false, 'too long for a URL: content goes through the clipboard');
   assert.equal(long.needsPaste, true);
   assert.ok(long.url.length < 8000);
+  // GitHub answered 500 to a ~7000-character link and 414 above ~9000 (checked 2026-12-22); stay well below.
+  const nearLimit = githubPublish('rybnik', 'x'.repeat(6500), { repo });
+  assert.equal(nearLimit.needsPaste, true, 'a link GitHub rejects is never generated');
+  assert.ok(githubPublish('rybnik', 'x'.repeat(5000), { repo }).url.length > 5000, 'routes that fit stay prefilled');
+  assert.equal(githubPublish('rybnik', 'x'.repeat(5000), { repo }).needsPaste, false);
   assert.equal(new URL(githubPublish('rybnik', yaml).url).pathname.split('/').slice(1, 3).join('/'), 'tvio/bojovka', 'default repository');
 });
 

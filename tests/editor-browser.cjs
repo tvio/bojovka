@@ -319,12 +319,22 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       assert.equal(await page.evaluate(() => window.__pickerCalls), 0, 'the folder is remembered across reloads');
       await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry('games', { recursive: true }));
 
+      // An existing file must be pasted on GitHub: a dialog explains it before GitHub opens.
       await setSlug('lucni-stezka'); await page.locator('#publish').click();
+      await page.locator('#pasteDialog[open]').waitFor();
+      assert.equal(await page.evaluate(() => window.__opened), undefined, 'GitHub opens only from the dialog');
+      assert.match(await page.locator('#pasteWhy').innerText(), /existující soubor web\/games\/lucni-stezka.yaml/);
+      assert.match(await page.locator('#pasteStep').innerText(), /Vybrat vše → Vložit.*Ctrl\+A, Ctrl\+V/);
+      assert.match(await page.locator('#pasteClip').innerText(), /zkopírovaná ve schránce/);
+      assert.deepEqual(parseGame(await page.evaluate(() => navigator.clipboard.readText())), original, 'YAML is in the clipboard for pasting');
+      assert.deepEqual(parseGame(await page.locator('#pasteText').inputValue()), original, 'manual copy fallback holds the same YAML');
+      await page.evaluate(() => navigator.clipboard.writeText('něco jiného'));
+      await page.getByRole('button', { name: 'Otevřít GitHub' }).click();
       await page.waitForFunction(() => window.__opened);
       let opened = await page.evaluate(() => window.__opened);
       assert.equal(opened, 'https://github.com/tvio/bojovka/edit/main/web/games/lucni-stezka.yaml', 'the loaded game is edited on GitHub');
-      assert.deepEqual(parseGame(await page.evaluate(() => navigator.clipboard.readText())), original, 'YAML is in the clipboard for pasting');
-      assert.match(await page.locator('#feedback').innerText(), /Ctrl\+V/);
+      assert.deepEqual(parseGame(await page.evaluate(() => navigator.clipboard.readText())), original, 'opening GitHub copies the route again');
+      assert.equal(await page.locator('#pasteDialog').evaluate(el => el.open), false);
       await setSlug('rybnik'); await page.evaluate(() => { window.__opened = null; }); await page.locator('#publish').click();
       await page.waitForFunction(() => window.__opened);
       opened = new URL(await page.evaluate(() => window.__opened));
@@ -332,6 +342,19 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       assert.equal(opened.searchParams.get('filename'), 'rybnik.yaml');
       assert.deepEqual(parseGame(opened.searchParams.get('value')), original, 'a new game is prefilled in the GitHub URL');
       assert.match(await page.locator('#feedback').innerText(), /tvio\.github\.io\/bojovka\/hra\/\?game=rybnik/);
+      // A route too long for a link (like a story-heavy game) opens an empty file and is pasted via the dialog.
+      await item(page, 1).click(); await field(page, 'text').fill('Dlouhý příběh s háčky a čárkami. '.repeat(120));
+      await setSlug('dlouha-trasa'); await page.evaluate(() => { window.__opened = null; }); await page.locator('#publish').click();
+      await page.locator('#pasteDialog[open]').waitFor();
+      assert.match(await page.locator('#pasteWhy').innerText(), /moc dlouhá.*prázdný soubor web\/games\/dlouha-trasa.yaml/);
+      await page.getByRole('button', { name: 'Otevřít GitHub' }).click();
+      await page.waitForFunction(() => window.__opened);
+      opened = new URL(await page.evaluate(() => window.__opened));
+      assert.equal(opened.searchParams.get('filename'), 'dlouha-trasa.yaml'); assert.equal(opened.searchParams.has('value'), false);
+      assert.match(parseGame(await page.evaluate(() => navigator.clipboard.readText())).waypoints[0].text, /^Dlouhý příběh/);
+      await page.locator('#publish').click(); await page.locator('#pasteDialog[open]').waitFor();
+      await page.getByRole('button', { name: 'Zrušit' }).click();
+      assert.equal(await page.locator('#pasteDialog').evaluate(el => el.open), false);
 
       await setSlug('koncept-test'); await item(page, 1).click(); await field(page, 'title').fill('Koncept start');
       let [popup] = await Promise.all([ctx.waitForEvent('page'), page.locator('#playDraft').click()]);
@@ -366,6 +389,6 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
     }
 
     assert.deepEqual(errors, []);
-    console.log(`PASS (${BASE.href}) editor: add mode, start/tasks/finish, marker click/drag/keyboard, detail drafts, validation links, coordinates, reorder (buttons + drag), delete/undo, start assignment, spacing, YAML guard, import/export round trip, offline reload, field editing (follow position, Bod sem, Přesunout sem), phone touch/sheet, denied location, save to games folder, GitHub publish links, draft play, no JS errors`);
+    console.log(`PASS (${BASE.href}) editor: add mode, start/tasks/finish, marker click/drag/keyboard, detail drafts, validation links, coordinates, reorder (buttons + drag), delete/undo, start assignment, spacing, YAML guard, import/export round trip, offline reload, field editing (follow position, Bod sem, Přesunout sem), phone touch/sheet, denied location, save to games folder, GitHub publish links + paste dialog for long routes, draft play, no JS errors`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

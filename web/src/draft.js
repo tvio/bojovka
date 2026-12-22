@@ -180,7 +180,8 @@ export const draftStorageKey = slug => `draft-route:${slug}`;
 
 // Where "Publikovat na GitHubu" sends the route. Change this for a fork of the project.
 export const GITHUB_REPO = { owner: 'tvio', repo: 'bojovka', branch: 'main', dir: 'web/games' };
-const MAX_URL_LENGTH = 8000; // longer URLs are rejected by GitHub or the browser
+// GitHub answered 500 to a ~7000-character link and 414 above ~9000 (checked 2026-12-22); longer routes go through the clipboard.
+const MAX_URL_LENGTH = 6000;
 // GitHub's web editor takes the new file's name and content from the URL, so publishing needs no token or backend.
 // An existing file can only be opened for editing; its new content then has to be pasted.
 export function githubPublish(slug, yaml, { existing = false, repo = GITHUB_REPO } = {}) {
