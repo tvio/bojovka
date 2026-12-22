@@ -46,6 +46,7 @@ První verze je určena pro otevřený terén mimo les. Cílem je ověřit zákl
 - Trvale zobrazovat odhad přesnosti `coords.accuracy` v metrech a stáří polohy. Přesnost je poloměr nejistoty s 95% úrovní spolehlivosti podle API, nikoli záruka skutečné odchylky. Nelze z ní určit, zda poloha pochází z GPS nebo sítě.
 - Asi bych zobrazoval jen kompas , směr a dle vzdálenosti blízkost sílou šipky. POkud bude v zadání bojovky také vzádlenost, tak vzdálenost.
 - Orientace kurzoru: vůči severu vs. vůči natočení telefonu (kompas). Oboje s přepínačem.
+- Aktualizace 2026-12-22 po testu venku: děti nedokážou držet telefon na sever, proto se s natočením telefonu otáčí i mapa (výchozí režim, když je dostupný kompas). Přepínač nabízí i mapu se severem nahoře; volba se pamatuje. Splněno.
 
 #### Dosažení stanoviště ve verzi 1 (otevřený terén)
 - Pevný poloměr `arrivalRadiusM` má výchozí hodnotu **10 m**. V YAML jej lze nastavit pro celou hru a přepsat u stanoviště v rozmezí **5–30 m** (malá trasa kolem domu 5–8 m, park 15 m). Změněno 2026-12-20 po testu kolem domu: s 15 m a přesností 20 m šly všechny blízké body odemknout z jednoho místa. Poloměr se podle nepřesnosti automaticky nezvětšuje. Stejná pravidla platí pro start a cíl.
@@ -92,11 +93,14 @@ Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https
 
 ## 6. Uživatelské rozhraní
 - Interface bude vzdy mapa, vlevo dole sipka v krizi V Z S J.
+- Doplněno 2026-12-22 po testu venku: velká tlačítka vpravo nahoře zakrývala mapu. Ovládání mapy (poloha, otáčení, zoom, opakování polohy jen při chybě) je proto malý řádek tlačítek v horní kartě s názvem trasy, časem a počtem stanovišť. Splněno.
 - Majitel mobilu bude oznacen vylnenym kruhem uprostred mapy v miste GPS kde stoji, stejne jak to maji mapy.com v mobilni aplikaci nebo jine mapy.
-- Mapa ukazuje vzdy na sever, netoci se.
+- ~~Mapa ukazuje vzdy na sever, netoci se.~~ Změněno 2026-12-22 po testu venku: mapa se otáčí podle natočení telefonu, sever nahoře zůstává jako volba přepínače a jako záloha bez kompasu.
 - V pravo dole vzdalenost od waypoint vzdalenost ke stanoviste: pocet metru
 - Pri dosazeni waypoinut modal s otazkou, na pozadi stale mapa.
+- Doplněno 2026-12-22 po testu venku: okno dosaženého stanoviště nejde zavřít (žádné tlačítko Zpět/storno, Esc ani tlačítko Zpět na Androidu). Hráč po omylném zavření odcházel v domnění, že bod splnil. Okno zmizí až po odeslání odpovědi nebo potvrzení úkolu. Splněno.
 - Seznam obrazovek: mapa a vyhodnocení pro hráče, úvod/star je waypoint. Pro organizátora editační obrazovka.
+- Doplněno 2026-12-22: hráčská úvodní obrazovka „Vítej v Bojovce“ s výběrem bojovky a oddělená správa tras (`admin.html`, vlastní ikona) s výběrem trasy k úpravě. Hráčská část odkaz na editor nenabízí. Při automatickém příchodu na stanoviště zvuk a vibrace (jen při rozsvícené obrazovce). Splněno. Úprava trasy za chůze: editor sleduje polohu správce a nabízí **＋ Bod sem** a **Přesunout sem**, mazání a přetahování zůstává; zveřejnění přes GitHub. Průběh hráčů se po úpravě přenese podle `id` stanovišť (rozhodnuto 2026-12-22: otevřená úloha přesunutého bodu zůstane otevřená, nový bod za hráčem se přeskočí) a rozehraná hra nabídne novou verzi trasy. Splněno.
 - Cílové zařízení (mobil na výšku). Úkoly a otázky jako modal, vyhodnconí přes celou obrazvku. Start a cíl stejný modal.
 - po načtení hry lze trasu dokončit bez internetu, otázky se načtou předem a při nedostupné mapě zůstane šipka.
 - mapa se idealne stahne pri stazeni hry v okoli bojovky, aby byla hra chranena proti vypadku internetu v miste bojovky.
@@ -116,6 +120,7 @@ Význam parametrů a přesnosti vychází ze [specifikace W3C Geolocation](https
 - Frontend: čistý JavaScript (ES moduly), Leaflet 1.9.4, lokálně přibalený js-yaml 4.1.1. Statická aplikace bez buildu.
 - Použitá API prohlížeče (Geolocation, DeviceOrientation).
 - Spuštění: `npm start` (tj. `python3 -m http.server 5173 --bind 127.0.0.1 --directory web`). Web je v `web/`: zdrojové soubory v `web/src/`, trasy v `web/games/`, lokální knihovny v `web/vendor/`. Podrobnosti v README.md.
+- Úvodní obrazovky (2026-12-22): `./` je výběr bojovky pro hráče, `admin.html` správa tras pro organizátora; každá má vlastní manifest a ikonu, takže jdou nainstalovat jako dvě aplikace. Seznam tras je `games/index.json`, generovaný skriptem `scripts/games-index.mjs` při `npm start` a nasazení (Pages neumí vypsat složku). Trasa může mít nepovinný název `title`.
 - První implementace používá přenositelné odkazy `?game=nazev-souboru`, editor `?mode=edit&game=nazev-souboru` (nová trasa `?mode=edit`; mapový editor viz `docs/zadani-mapovy-editor.md`), simulace `?game=nazev-souboru&dev=1`. Čisté URL cesty vyžadují pozdější konfiguraci hostingu.
 - Offline aplikaci a načtené otázky ukládá service worker. Hromadné stahování veřejných OSM dlaždic není povoleno jejich podmínkami; offline mapový balíček z jiného zdroje odkládáme, při výpadku zůstává šipka.
 - Faze 2 Postgres, Python, FastAPI
@@ -143,7 +148,7 @@ waypoints:
 ## 10. Fáze projektu
 
 ### Fáze 1 – Frontend only
-- Rozsah: hra nad YAML, mapa orientovaná na sever, navigace a příchod dle sekce 5.2, otázky/úkoly, závěrečné skóre a čas, obnovení průběhu, editor s importem/exportem a simulace GPS.
+- Rozsah: hra nad YAML, mapa orientovaná na sever (od 2026-12-22 otáčená podle kompasu, sever jako volba), navigace a příchod dle sekce 5.2, otázky/úkoly, závěrečné skóre a čas, obnovení průběhu, editor s importem/exportem a simulace GPS.
 - Kritéria: projít celou ukázkovou trasu v simulaci, obnovit otevřenou otázku po reloadu, dokončit načtenou hru bez internetu, validovat/exportovat YAML a ověřit krátkou trasu na Android Chrome a iOS Safari. Terénní ověření na telefonech zůstává samostatným krokem.
 
 ### Fáze 2 – Backend a databáze

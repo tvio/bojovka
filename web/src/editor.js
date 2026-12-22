@@ -1,4 +1,4 @@
-import { MIN_RADIUS, MAX_RADIUS } from './core.js';
+import { MIN_RADIUS, MAX_RADIUS, gamesIndex } from './core.js';
 import { TYPE_LABEL, emptyDraft, draftFromYaml, draftYaml, exportYaml, validateDraft, formatCoordinates, parseCoordinates, addPoint, canMove, movePoint, deletePoint, restorePoint, allowedTypes, setType, typeChangeNeedsConfirm, isIncomplete, closePairs, indexOf, radiusOf, middleRange, githubPublish, draftStorageKey } from './draft.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,13 +35,14 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
         <button id="addMode" aria-pressed="false">＋ Přidávat body</button>
         <button id="finishRoute" class="secondary">⚑ Ukončit trasu</button>
         <button id="fit" class="secondary">Celá trasa</button>
-        <button id="locate" class="secondary">◎ Moje poloha</button>
+        <button id="locate" class="secondary" aria-pressed="false">◎ Sledovat polohu</button>
+        <button id="addHere" hidden>＋ Bod sem</button>
       </div>
       <div id="addHint" class="me-hint" hidden>Klepni do mapy. První bod je Start, další jsou Úkoly.</div>
       <div id="mapNotice" class="me-mapnotice" hidden>Mapový podklad se nenačetl. Body můžeš dál přetahovat nebo je přidat podle souřadnic v panelu.</div>
     </div>
     <aside class="me-panel" id="panel">
-      <div class="me-head"><div><div class="eyebrow">Editor bojovky</div><strong id="summary"></strong></div><button id="togglePanel" class="secondary me-toggle" aria-expanded="true" aria-controls="panelBody">Sbalit</button></div>
+      <div class="me-head"><div><div class="eyebrow"><a class="link" href="./admin.html">← Trasy</a> · Editor bojovky</div><strong id="summary"></strong></div><button id="togglePanel" class="secondary me-toggle" aria-expanded="true" aria-controls="panelBody">Sbalit</button></div>
       <div class="me-body" id="panelBody">
         <p id="feedback" role="status"></p>
         <div id="undo" class="me-undo" hidden><span id="undoText"></span> <button id="undoDelete" class="secondary">Vrátit smazání</button></div>
@@ -54,6 +55,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
           <details id="manualBox"><summary>Přidat bod podle souřadnic</summary><label>GPS souřadnice<input id="manualCoords" placeholder="48.8078519N, 16.6407364E" spellcheck="false"></label><button id="manualAdd" class="secondary">Přidat bod</button></details>
         </section>
         <section class="me-section"><h2>Trasa a soubor</h2>
+          <label>Název hry pro hráče (nepovinný)<input data-setting="title" value="${esc(draft.settings.title ?? '')}" placeholder="Např. Luční stezka"></label>
           <label>Název souboru (bez .yaml)<input id="slug" data-setting="slug" value="${esc(slug)}" pattern="[a-z0-9-]+" required spellcheck="false"></label>
           <div class="row"><button id="export">Stáhnout YAML</button><button id="saveDir" class="secondary" hidden>Uložit do games</button><button id="publish" class="secondary">Publikovat na GitHubu</button></div>
           <p id="dirInfo" class="muted" hidden>Ukládám do složky <strong id="dirName"></strong>. <button id="changeDir" class="linklike">Změnit složku</button></p>
@@ -148,15 +150,60 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
   }
   $('#addMode').onclick = () => setAdding(!adding);
   $('#fit').onclick = fitRoute;
+  // --- field editing: follow the organizer's position, add or move a station where they stand ------------
+  // Checking the route on foot shows points that cannot be reached; the organizer fixes them on the spot.
+  const FRESH_FIX_MS = 10000, PRECISE_M = 20;
+  let watchId = null, fix = null, followMe = false, hereAccuracy = null, freshTimer = null;
+  const freshFix = () => fix && Date.now() - fix.timestamp <= FRESH_FIX_MS ? fix : null;
+  function showTracking() {
+    const tracking = watchId !== null, f = freshFix();
+    $('#locate').setAttribute('aria-pressed', String(tracking));
+    $('#locate').textContent = !tracking ? '◎ Sledovat polohu' : f ? `◎ Poloha ±${Math.round(f.accuracy)} m` : '◎ Hledám polohu…';
+    $('#addHere').hidden = !f;
+    const move = root.querySelector('#moveHere'); if (move) move.hidden = !f;
+  }
+  function stopTracking() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null; fix = null; clearInterval(freshTimer); showTracking();
+  }
+  map.on('dragstart', () => { followMe = false; });
   $('#locate').onclick = () => {
+    if (watchId !== null) { stopTracking(); feedback('Sledování polohy je vypnuté.'); return; }
     if (!isSecureContext || !navigator.geolocation) { feedback('Poloha je dostupná jen přes HTTPS nebo localhost. Mapu můžeš dál posouvat ručně.', true); return; }
-    feedback('Zjišťuji polohu…');
-    navigator.geolocation.getCurrentPosition(pos => {
-      const ll = [pos.coords.latitude, pos.coords.longitude];
+    feedback('Zjišťuji polohu…'); followMe = true;
+    watchId = navigator.geolocation.watchPosition(pos => {
+      const first = !fix;
+      fix = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy, timestamp: pos.timestamp };
+      const ll = [fix.latitude, fix.longitude];
       here ??= L.circleMarker(ll, { radius: 8, color: 'white', weight: 3, fillColor: '#245edb', fillOpacity: 1, interactive: false }).addTo(map);
-      here.setLatLng(ll); map.setView(ll, Math.max(map.getZoom(), 17)); feedback('Mapa je na tvé poloze.');
-    }, err => feedback(err.code === 1 ? 'Poloha nebyla povolena. Mapu můžeš dál posouvat ručně.' : 'Polohu se nepodařilo zjistit. Mapu můžeš dál posouvat ručně.', true), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      hereAccuracy ??= L.circle(ll, { radius: fix.accuracy, color: '#245edb', weight: 1, fillOpacity: .08, interactive: false }).addTo(map);
+      here.setLatLng(ll); hereAccuracy.setLatLng(ll).setRadius(fix.accuracy);
+      if (first) { map.setView(ll, Math.max(map.getZoom(), 17)); feedback('Sleduji tvoji polohu. Bod přidáš tlačítkem Bod sem, vybraný bod přesuneš tlačítkem Přesunout sem.'); }
+      else if (followMe) map.panTo(ll);
+      showTracking();
+    }, err => {
+      // Only a denied permission ends tracking; an unavailable fix or a timeout is often momentary, so keep watching.
+      if (err.code === 1) stopTracking();
+      feedback(err.code === 1 ? 'Poloha nebyla povolena. Mapu můžeš dál posouvat ručně.' : 'Polohu se teď nepodařilo zjistit, zkouším dál. Mapu můžeš posouvat ručně.', true);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    freshTimer = setInterval(showTracking, 2000); // a fix older than 10 s must not place a station
+    showTracking();
   };
+  const preciseEnough = f => f.accuracy <= PRECISE_M || confirm(`Poloha je nepřesná (±${Math.round(f.accuracy)} m). Bod může skončit vedle. Přesto ho umístit sem?`);
+  $('#addHere').onclick = () => {
+    const f = freshFix();
+    if (!f || !preciseEnough(f)) return;
+    const p = addPoint(draft, f, lastDeleted ? [lastDeleted.point.id] : []);
+    clearUndo(); selected = p.uid; changed({ structure: true });
+    feedback(`Přidán bod ${indexOf(draft, p.uid) + 1} (${TYPE_LABEL[p.type]}) na tvé poloze (±${Math.round(f.accuracy)} m). Pořadí můžeš změnit v seznamu.`);
+  };
+  function moveSelectedHere() {
+    const p = current(), f = freshFix();
+    if (!p || !f || !preciseEnough(f)) return;
+    Object.assign(p, parseCoordinates(`${f.latitude.toFixed(7)}, ${f.longitude.toFixed(7)}`)); delete p.coordDraft;
+    changed({ structure: true });
+    feedback(`Bod ${indexOf(draft, p.uid) + 1} je přesunutý na tvoji polohu (±${Math.round(f.accuracy)} m).`);
+  }
 
   // --- selection, list, detail -----------------------------------------
   function select(uid, { pan = false, expand = false } = {}) {
@@ -213,7 +260,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
       <p id="coordError" class="notice" ${p.coordDraft !== undefined ? '' : 'hidden'}>Souřadnice jsou neplatné; bod zůstává na původním místě a export je zablokovaný.</p>
       <label>Poloměr příchodu v m (prázdné = ${esc(draft.settings.arrivalRadiusM)} m podle hry)<input data-field="arrivalRadiusM" type="number" min="${MIN_RADIUS}" max="${MAX_RADIUS}" step="any" value="${esc(p.arrivalRadiusM ?? '')}"></label>
       <details><summary>Pokročilé</summary><label>ID (neměnné při přečíslování)<input data-field="id" value="${esc(p.id)}" spellcheck="false"></label></details>
-      <div class="row"><button id="deletePoint" class="danger">Smazat bod</button></div>`;
+      <div class="row"><button id="moveHere" class="secondary" ${freshFix() ? '' : 'hidden'}>◎ Přesunout sem</button><button id="deletePoint" class="danger">Smazat bod</button></div>`;
   }
   $('#detail').oninput = e => {
     const f = e.target.dataset.field, p = current();
@@ -247,6 +294,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
       changed({ structure: true });
     }
     if (e.target.id === 'deletePoint') remove(p.uid);
+    if (e.target.id === 'moveHere') moveSelectedHere();
   };
 
   // --- delete / undo / types -------------------------------------------
@@ -355,11 +403,21 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
       const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
       await out.write(yaml); await out.close();
       savedName = name; exported();
+      await refreshGamesIndex(dir);
       feedback(`Uloženo do ${dir.name}/${name}.`, false, [{ href: `?game=${encodeURIComponent(game)}`, label: `Otevřít hru ${game}`, external: true }]);
     } catch (err) {
       if (err.name === 'AbortError') feedback('Ukládání zrušeno.');
       else feedback(`Soubor se nepodařilo uložit: ${err.message}`, true);
     }
+  }
+  // The local server's home screen reads games/index.json; keep it in step with the saved files.
+  async function refreshGamesIndex(dir) {
+    try {
+      const files = [];
+      for await (const [entry, handle] of dir.entries()) if (handle.kind === 'file' && entry.endsWith('.yaml')) files.push({ slug: entry.slice(0, -5), text: await (await handle.getFile()).text() });
+      const out = await (await dir.getFileHandle('index.json', { create: true })).createWritable();
+      await out.write(JSON.stringify({ games: gamesIndex(files).games }, null, 1) + '\n'); await out.close();
+    } catch {} // the list is regenerated by npm start and at deployment anyway
   }
   $('#saveDir').onclick = () => saveToDir(false);
   $('#changeDir').onclick = () => saveToDir(true);
@@ -402,6 +460,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
     root.querySelector('[data-setting="arrivalRadiusM"]').value = draft.settings.arrivalRadiusM ?? '';
     root.querySelector('[data-setting="showDistance"]').checked = draft.settings.showDistance !== false;
     root.querySelector('[data-setting="showTarget"]').checked = !!draft.settings.showTarget;
+    root.querySelector('[data-setting="title"]').value = draft.settings.title ?? '';
     $('#slug').value = slug;
   }
   root.querySelector('.me-panel').addEventListener('input', e => {
@@ -409,6 +468,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
     if (!key) return;
     if (key === 'slug') { slug = e.target.value.trim(); if (showErrors) renderErrors(); return; }
     if (key === 'arrivalRadiusM') draft.settings.arrivalRadiusM = e.target.value === '' ? undefined : Number(e.target.value);
+    else if (key === 'title') { if (e.target.value.trim()) draft.settings.title = e.target.value; else delete draft.settings.title; }
     else draft.settings[key] = e.target.checked;
     changed();
   });

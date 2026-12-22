@@ -8,6 +8,7 @@ export function parseGame(text) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.waypoints) || g.waypoints.length < 2) fail('Hra musí mít alespoň start a cíl.');
   g.arrivalRadiusM ??= DEFAULT_RADIUS;
   if (!radius(g.arrivalRadiusM)) fail(`Poloměr hry musí být číslo od ${MIN_RADIUS} do ${MAX_RADIUS} m.`);
+  if (g.title !== undefined && (typeof g.title !== 'string' || !g.title.trim())) fail('Název hry (title) musí být neprázdný text.');
   for (const key of ['showDistance', 'showTarget']) { if (g[key] !== undefined && typeof g[key] !== 'boolean') fail(`${key} musí být true nebo false.`); }
   const ids = new Set();
   g.waypoints.forEach((w, i) => {
@@ -52,12 +53,42 @@ export class Arrival {
     return { auto: distance(p, w) <= r && p.accuracy <= r, manual: p.timestamp - this.since >= 30000 };
   }
 }
-export function newState() { return { index: 0, unlocked: false, answers: [], arrivals: [], startedAt: null, finishedAt: null }; }
+export function newState() { return { index: 0, unlocked: false, answers: [], arrivals: [], skipped: [], startedAt: null, finishedAt: null }; }
+const routeIds = game => game.waypoints.map(w => w.id);
+// Saved progress remembers the waypoint ids it was made for, so a route edited by the organizer can be matched by id.
+export const serializeState = (state, game) => JSON.stringify({ ...state, route: routeIds(game) });
+export const routeChanged = (raw, game) => { try { const r = JSON.parse(raw)?.route; return Array.isArray(r) && r.join('\n') !== routeIds(game).join('\n'); } catch { return false; } };
+// Carries progress over to an edited route: done stations keep their answers, the player continues after the last done
+// station, stations added before it are skipped, and an open station stays open if it still follows.
+export function rebaseState(s, route, game) {
+  const done = new Map(route.slice(0, s.index).map((id, i) => [id, { answer: s.answers[i], arrival: s.arrivals[i] ?? null, skipped: s.skipped.includes(i) }]));
+  const ids = routeIds(game), openId = s.unlocked ? route[s.index] : null;
+  const index = s.finishedAt !== null ? ids.length : ids.reduce((last, id, i) => done.has(id) ? i + 1 : last, 0);
+  const next = { index, unlocked: false, answers: [], arrivals: [], skipped: [], startedAt: s.startedAt, finishedAt: s.finishedAt };
+  game.waypoints.slice(0, index).forEach((w, i) => {
+    const d = done.get(w.id), valid = d && !d.skipped && (w.type === 'question' ? Number.isInteger(d.answer) && d.answer >= 0 && d.answer < w.options.length : true);
+    next.answers.push(valid && w.type === 'question' ? d.answer : null);
+    if (valid && d.arrival) next.arrivals[i] = d.arrival;
+    if (!valid) next.skipped.push(i);
+  });
+  next.unlocked = openId !== null && s.finishedAt === null && ids[index] === openId;
+  if (next.unlocked && s.arrivals[s.index]) next.arrivals[index] = s.arrivals[s.index];
+  return next;
+}
 export function restoreState(raw, game) {
   const s = JSON.parse(raw);
-  if (!s || !Number.isInteger(s.index) || s.index < 0 || s.index > game.waypoints.length || typeof s.unlocked !== 'boolean' || !Array.isArray(s.answers) || s.answers.length !== s.index || !Array.isArray(s.arrivals) || (s.startedAt !== null && !finite(s.startedAt)) || (s.finishedAt !== null && !finite(s.finishedAt)) || (s.index > 0 && s.startedAt === null) || (s.index === game.waypoints.length && s.finishedAt === null)) throw new Error('Neplatný uložený průběh.');
-  s.answers.forEach((a, i) => { const w = game.waypoints[i]; if (w.type === 'question' ? !Number.isInteger(a) || a < 0 || a >= w.options.length : a !== null) throw new Error('Neplatná uložená odpověď.'); });
-  return s;
+  if (s && s.skipped === undefined) s.skipped = []; // progress saved before skipping existed
+  if (!s || !Number.isInteger(s.index) || s.index < 0 || typeof s.unlocked !== 'boolean' || !Array.isArray(s.answers) || s.answers.length !== s.index || !Array.isArray(s.arrivals) || !Array.isArray(s.skipped) || !s.skipped.every(i => Number.isInteger(i) && i >= 0 && i < s.index) || (s.startedAt !== null && !finite(s.startedAt)) || (s.finishedAt !== null && !finite(s.finishedAt)) || (s.index > 0 && s.startedAt === null)) throw new Error('Neplatný uložený průběh.');
+  let state = s;
+  if (s.route !== undefined) {
+    if (!Array.isArray(s.route) || s.index > s.route.length || !s.route.every(id => typeof id === 'string')) throw new Error('Neplatný uložený průběh.');
+    // Also with the same ids: an edited question may no longer accept the saved answer.
+    const { route, ...rest } = s;
+    state = rebaseState(rest, route, game);
+  }
+  if (state.index > game.waypoints.length || (state.index === game.waypoints.length && state.finishedAt === null)) throw new Error('Neplatný uložený průběh.');
+  state.answers.forEach((a, i) => { const w = game.waypoints[i]; if (w.type === 'question' && !state.skipped.includes(i) ? !Number.isInteger(a) || a < 0 || a >= w.options.length : a !== null) throw new Error('Neplatná uložená odpověď.'); });
+  return state;
 }
 export function answer(state, game, value, now) {
   if (!state.unlocked || state.finishedAt !== null) throw new Error('Stanoviště není otevřené.');
@@ -68,3 +99,33 @@ export function answer(state, game, value, now) {
   state.answers.push(w.type === 'question' ? value : null); state.index++; state.unlocked = false;
 }
 export function score(state, game) { return game.waypoints.reduce((s, w, i) => w.type === 'question' ? { total: s.total + 1, correct: s.correct + (state.answers[i] === w.correctAnswer ? 1 : 0) } : s, { total: 0, correct: 0 }); }
+export const normalizeAngle = deg => (deg % 360 + 360) % 360;
+// Compass heading (degrees clockwise from north) of the top edge of the displayed screen, or null without a compass.
+// Relative deviceorientation alpha (absolute=false) drifts, so only iOS webkitCompassHeading or absolute alpha count.
+export function screenHeading(event, screenAngle = 0) {
+  const h = finite(event?.webkitCompassHeading) ? event.webkitCompassHeading : event?.absolute && finite(event.alpha) ? 360 - event.alpha : null;
+  return h === null ? null : normalizeAngle(h + screenAngle);
+}
+// Magnetometer readings are noisy; move part of the way to the new reading along the shorter arc.
+export function smoothAngle(previous, next, factor = .25) {
+  return previous === null ? normalizeAngle(next) : normalizeAngle(previous + factor * (normalizeAngle(next - previous + 180) - 180));
+}
+// Same matrix as CSS rotate(deg): turns a screen vector into the coordinates of an element rotated by -deg.
+export function rotateVector(x, y, deg) {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+// Home screen list (games/index.json): one entry per valid route file, invalid files are reported and left out.
+export function gamesIndex(files) {
+  const games = [], errors = [];
+  for (const { slug, text } of files) {
+    if (!/^[a-z0-9-]+$/.test(slug)) { errors.push(`${slug}: neplatný název souboru`); continue; }
+    try { const g = parseGame(text); games.push({ slug, title: g.title?.trim() || slug, stations: g.waypoints.length }); }
+    catch (e) { errors.push(`${slug}: ${e.message}`); }
+  }
+  games.sort((a, b) => a.title.localeCompare(b.title, 'cs'));
+  return { games, errors };
+}
+export function validGamesIndex(data) {
+  return !!data && Array.isArray(data.games) && data.games.every(g => g && /^[a-z0-9-]+$/.test(g.slug) && typeof g.title === 'string' && Number.isInteger(g.stations));
+}

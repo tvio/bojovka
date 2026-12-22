@@ -4,7 +4,8 @@ Statická mobilní hra v češtině pro otevřený terén. Čistý JavaScript, L
 
 ## Struktura
 
-- `web/` – celý web (index.html, sw.js, src, games, vendor). Přesně tento obsah se nasazuje na GitHub Pages. V `web/src/` je herní logika (`core.js`), hra (`app.js`), mapový editor (`editor.js`) a logika rozpracované trasy pro editor (`draft.js`).
+- `web/` – celý web (index.html pro hráče, admin.html pro správu tras, manifesty, icons, sw.js, src, games, vendor). Přesně tento obsah se nasazuje na GitHub Pages. V `web/src/` je herní logika (`core.js`), hra (`app.js`), úvodní obrazovky (`home.js`), mapový editor (`editor.js`) a logika rozpracované trasy pro editor (`draft.js`).
+- `scripts/games-index.mjs` – vygeneruje `web/games/index.json`, seznam tras pro úvodní obrazovku (GitHub Pages neumí vypsat složku). Spouští ho `npm start` a nasazení; soubor se necommituje.
 - `tests/` – jednotkové testy (`core.test.js`, `draft.test.js`) a prohlížečové testy hry (`browser.cjs`) a editoru (`editor-browser.cjs`).
 - `docs/` – zadání, připomínky a jednorázová zadání (např. `zadani-mapovy-editor.md`).
 - `.github/workflows/pages.yml` – testy a nasazení na GitHub Pages.
@@ -14,23 +15,27 @@ Statická mobilní hra v češtině pro otevřený terén. Čistý JavaScript, L
 Z kořene repozitáře:
 
 ```sh
-npm start   # = python3 -m http.server 5173 --bind 127.0.0.1 --directory web
+npm start   # = seznam tras (npm run games-index) + python3 -m http.server 5173 --bind 127.0.0.1 --directory web
 ```
 
+- Výběr bojovky (hráč): http://localhost:5173/
+- Správa tras (organizátor): http://localhost:5173/admin.html
 - Hra: http://localhost:5173/?game=lucni-stezka
 - Simulace: http://localhost:5173/?game=lucni-stezka&dev=1
 - Editor existující trasy: http://localhost:5173/?mode=edit&game=lucni-stezka
 - Editor nové trasy: http://localhost:5173/?mode=edit
 
-V simulaci klikni do mapy, přeskoč na aktuální bod nebo spusť chůzi rychlostí 5 km/h. Lze změnit přesnost, stáří a dostupnost polohy. Testovací průběh má vlastní úložiště. Ukázková trasa je na Letné; před použitím venku ověř souřadnice a přístupnost míst.
+V simulaci klikni do mapy, přeskoč na aktuální bod nebo spusť chůzi rychlostí 5 km/h. Lze změnit přesnost, stáří a dostupnost polohy. Počítač nemá kompas: otáčení mapy vyzkoušíš zaškrtnutím **Kompas** a posuvníkem **Směr telefonu** (alternativně Chrome DevTools → Sensors → Orientation). Testovací průběh má vlastní úložiště. Ukázková trasa je na Letné; před použitím venku ověř souřadnice a přístupnost míst.
+
+Hráčská část a správa tras jsou dvě instalovatelné aplikace (PWA) se samostatnými manifesty a ikonami z `web/icons/`. Na telefonu je přidáš na plochu z menu prohlížeče (Android Chrome: **Přidat na plochu / Instalovat aplikaci**, iOS Safari: **Sdílet → Přidat na plochu**), každou ze své stránky. Hráčská úvodní obrazovka nabízí jen hraní; úpravy jsou v **Správě tras** (zveřejněné trasy, koncepty uložené v tomto prohlížeči, nová trasa). Po dohrání vede tlačítko zpět na výběr bojovek. Seznam tras se po přidání nové trasy objeví po nasazení; lokálně po restartu `npm start`, nebo hned po **Uložit do games**.
 
 Pro mobil použij HTTPS: nasazenou verzi na GitHub Pages (viz níže), nebo dočasně tunel, například `cloudflared tunnel --url http://localhost:5173`. Samotná LAN adresa přes HTTP pro geolokaci nestačí. Pro skutečnou hru nepoužívej `dev=1`.
 
 ## Vlastní hra: mapový editor
 
-Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, potom doplníš jejich obsah. Na počítači je vedle mapy panel se seznamem a detailem bodu, na telefonu vysouvací spodní panel (tlačítko **Sbalit/Rozbalit**). Editor funguje i bez mapového podkladu a nepotřebuje GPS; poloha se zjišťuje jen po stisknutí **Moje poloha**.
+Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, potom doplníš jejich obsah. Na počítači je vedle mapy panel se seznamem a detailem bodu, na telefonu vysouvací spodní panel (tlačítko **Sbalit/Rozbalit**). Editor funguje i bez mapového podkladu a nepotřebuje GPS; poloha se zjišťuje jen po stisknutí **Sledovat polohu**.
 
-1. Otevři `?mode=edit` (nová trasa), nebo `?mode=edit&game=nazev` (úprava existující). V editoru lze také **Načíst YAML** nebo začít **Novou trasu**.
+1. Otevři **Správu tras** (`admin.html`) a vyber trasu nebo **Nová trasa**; přímé adresy jsou `?mode=edit` (nová trasa) a `?mode=edit&game=nazev` (úprava existující). Odkaz **← Trasy** v hlavičce editoru vede zpět. Pole **Název hry pro hráče** (nepovinné, v YAML `title`) se zobrazuje ve výběru bojovek a v hlavičce hry; bez něj se ukazuje název souboru. V editoru lze také **Načíst YAML** nebo začít **Novou trasu**.
 2. Zapni **Přidávat body** a klepej do mapy. První bod je Start, další jsou Úkoly. Mimo tento režim klepnutí do mapy nic nevytváří; posun mapy ani klepnutí na značku bod nepřidají. Na telefonu se panel při přidávání sbalí, aby byla vidět mapa.
 3. **Ukončit trasu** udělá z posledního bodu Cíl a přidávání vypne. Body přidané potom se vloží před Cíl.
 4. Klepni na značku nebo položku seznamu a doplň **Typ** (Úkol/Otázka), **Název**, **Zadání**, u otázky odpovědi a správnou odpověď, případně nápovědu a vlastní poloměr. Rozepsané hodnoty zůstávají při přepínání bodů. Nedokončené body mají přerušovaný okraj a štítek „nedokončené“.
@@ -50,6 +55,16 @@ Cílový repozitář pro **Publikovat na GitHubu** je konstanta `GITHUB_REPO` ve
 
 První bod musí mít typ `start`, poslední `finish`, prostřední `question` nebo `task`. Každý bod má jedinečné `id`, `latitude`, `longitude` a `text`; `title` a `hint` jsou volitelné. Otázka má pole `options` a jeden `correctAnswer` (index od nuly). Viz ukázkový soubor. `showDistance` (výchozí true) a `showTarget` (výchozí false) řídí nápovědu navigace.
 
+### Úprava trasy v terénu
+
+Při procházení trasy se ukáže, že bod leží mimo průchodnou cestu. Správce otevře **Správu tras → Upravit**, zapne **Sledovat polohu** (modrá tečka s kruhem přesnosti, mapa ho sleduje, dokud ji neposune prstem) a na místě:
+
+- **＋ Bod sem** přidá úkol na jeho polohu (před Cíl; pořadí lze změnit v seznamu),
+- u vybraného bodu **◎ Přesunout sem** přesune bod na jeho polohu (`id` zůstává, průběh hráčů se zachová),
+- bod smaže v detailu, nebo ho přetáhne na mapě.
+
+Tlačítka se ukážou jen s polohou starší nejvýš 10 s; při přesnosti horší než ±20 m se editor nejdřív zeptá. Změnu zveřejní **Publikovat na GitHubu** (na telefonu stačí přihlášení na GitHubu v prohlížeči); po nasazení (1–2 min) se hráčům do 2 minut nabídne nová verze trasy.
+
 ### Poloměr a přesnost GPS
 
 `arrivalRadiusM` je 5–30 m, výchozí 10, a jde ho přepsat u jednotlivého bodu.
@@ -60,14 +75,18 @@ První bod musí mít typ `start`, poslední `finish`, prostřední `question` n
 
 Orientačně: velká trasa v parku 15 m, malá trasa kolem domu 5–8 m. U zdí a pod stromy mívá telefon přesnost horší než ±10 m; pak pomůže tlačítko „Jsem na místě“ nebo poloměr zvětšit.
 
+### Mapa a kompas
+
+Když telefon posílá data kompasu, mapa se otáčí s telefonem: nahoře je vždy to, kam míří horní hrana telefonu. Písmena S/V/J/Z v kompasu vlevo dole se otáčí s mapou a šipka ukazuje k cíli vůči telefonu. Ovládání mapy je řádek malých tlačítek v horní kartě s názvem trasy, aby nezakrývalo mapu: **◎ Poloha** vycentruje mapu na hráče, **Mapa: telefon / Mapa: sever** přepíná otáčení, **−/+** mění zoom. Volba otáčení se pamatuje v prohlížeči pro všechny hry. Bez kompasu (nebo po 5 s bez jeho dat) je mapa na sever a tlačítko to označí (**Bez kompasu**, **Kompas nepovolen**); klepnutí na něj pak v kartě krátce vysvětlí, proč se mapa neotáčí. Na iOS Safari (a v novějším Chrome, dokud nepřijdou data) je potřeba klepnout na **Zapnout kompas**, aby prohlížeč kompas povolil. Tlačítko **Zkusit polohu znovu** se ukáže jen při chybě polohy nebo když je poloha starší než 10 s. Posun mapy prstem a zoom fungují i v otočené mapě; zoom gesty se pak drží středu obrazovky.
+
 ### Postup: nová hra kolem domu
 
-1. `npm start`, otevři http://localhost:5173/?mode=edit a dej **Moje poloha** (nebo mapu posuň ručně).
+1. `npm start`, otevři http://localhost:5173/?mode=edit a dej **Sledovat polohu** (nebo mapu posuň ručně).
 2. V **Nastavení hry** dej poloměr 5–8 m, zapni **Přidávat body** a naklikej trasu s rozestupy aspoň 20–30 m. Pak **Ukončit trasu**.
 3. Doplň obsah bodů, do **Název souboru** napiš např. `barak` a vyzkoušej trasu tlačítkem **Koncept v simulaci**.
 4. Dej **Uložit do games** (poprvé vyber složku `web/games`), commitni a pushni. Bez repozitáře po ruce dej **Publikovat na GitHubu** a na GitHubu **Commit changes**. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
 
-Čas začíná potvrzením startu a končí potvrzením cíle. Hodnocení se zobrazí až na konci. Průběh je v localStorage, oddělený podle hry, obsahu trasy a režimu. Změna trasy zahájí nový průběh; starý se nepřiřadí k jiným otázkám. Odemykání funguje jen ve viditelné aplikaci a s novým měřením po návratu. Aplikace se podle dostupnosti pokouší udržet obrazovku rozsvícenou.
+Při automatickém příchodu na stanoviště telefon zavibruje (ne na iPhonu) a zahraje krátkou melodii. Prohlížeč pustí zvuk jen po předchozím klepnutí do hry (např. „Vyrazit na cestu“) a jen při rozsvícené obrazovce; ztlumený iPhone zvuk webu ztiší. Se zhasnutou obrazovkou webová aplikace polohu nesleduje, takže ani neupozorní. Okno dosaženého stanoviště nejde zavřít jinak než splněním (odpovědí nebo potvrzením úkolu), aby hráč omylem neodešel s nesplněným bodem. Čas začíná potvrzením startu a končí potvrzením cíle. Hodnocení se zobrazí až na konci. Průběh je v localStorage, oddělený podle hry a režimu (koncept zvlášť). Ukládá si `id` stanovišť, takže úprava trasy ho nesmaže: splněná stanoviště zůstanou splněná i s odpověďmi, hráč pokračuje za posledním splněným, stanoviště přidaná za ním se přeskočí (ve výsledcích jako „přeskočeno“) a otevřená úloha zůstane otevřená, i když se její bod přesunul. Odpověď na otázku, jejíž možnosti už neodpovídají, se počítá jako přeskočená. Průběh uložený starší verzí (do 2026-12-22, klíč s otiskem trasy) se převezme, pokud se trasa mezitím nezměnila. Rozehraná hra každé 2 minuty a po návratu do aplikace zkontroluje, jestli je na serveru nová verze trasy, a nabídne **Načíst novou verzi**. Odemykání funguje jen ve viditelné aplikaci a s novým měřením po návratu. Aplikace se podle dostupnosti pokouší udržet obrazovku rozsvícenou.
 
 **Příklad YAML struktury** (`web/games/barak.yaml`):
 ```yaml
@@ -118,7 +137,7 @@ Již otevřená stránka nový kód sama nenačte, ten se použije až při dal�
 
 ## Nasazení na GitHub Pages
 
-Workflow `.github/workflows/pages.yml` se spouští při pushi do `main` nebo ručně (Actions → GitHub Pages → Run workflow). Nejdřív proběhnou jednotkové i prohlížečové testy, teprve potom se jako Pages artefakt nahraje obsah `web/` a nasadí se.
+Workflow `.github/workflows/pages.yml` se spouští při pushi do `main` nebo ručně (Actions → GitHub Pages → Run workflow). Nejdřív proběhnou jednotkové i prohlížečové testy, teprve potom se vygeneruje `web/games/index.json` a jako Pages artefakt se nahraje obsah `web/` a nasadí se. Trasa s chybou v YAML se do seznamu nedostane (workflow ji vypíše jako varování).
 
 První nasazení:
 
@@ -128,6 +147,8 @@ První nasazení:
 
 | Režim | URL |
 | --- | --- |
+| Výběr bojovky | https://tvio.github.io/bojovka/ |
+| Správa tras | https://tvio.github.io/bojovka/admin.html |
 | Hra s GPS | https://tvio.github.io/bojovka/?game=lucni-stezka |
 | Simulace | https://tvio.github.io/bojovka/?game=lucni-stezka&dev=1 |
 | Editor | https://tvio.github.io/bojovka/?mode=edit&game=lucni-stezka |
@@ -139,12 +160,12 @@ Web běží v podsložce `/bojovka/`; všechny cesty jsou relativní, takže fun
 S Node.js 22+ z kořene repozitáře:
 
 ```sh
-npm test                 # jednotkové testy (GPS hranice, ruční příchod, validace YAML, pořadí, obnovení, skóre)
+npm test                 # jednotkové testy (GPS hranice, ruční příchod, validace YAML, pořadí, obnovení, skóre, výpočty kompasu)
 npm install              # jednou: Playwright pro prohlížečový test
 npm start &              # server na http://localhost:5173
-npm run test:browser     # hra (simulace, offline, výsledky, GPS s emulovanou polohou) a mapový editor
+npm run test:browser     # hra (simulace, offline, výsledky, GPS s emulovanou polohou, otáčení mapy kompasem) a mapový editor
 ```
 
 Prohlížečové testy jsou `tests/browser.cjs` (hra) a `tests/editor-browser.cjs` (editor; mapové dlaždice blokuje, takže nezávisí na OSM). Použijí Chrome z `CHROME_PATH`, jinak `/opt/google/chrome/chrome`, jinak prohlížeč stažený Playwrightem (`npx playwright install chromium`). Proměnnou `BASE_URL` jde test pustit proti nasazení v podsložce, např. `BASE_URL=http://localhost:5174/bojovka/` (server nad adresářem, ve kterém je kopie `web/` pod názvem `bojovka/`).
 
-Před hrou zbývá reálný průchod na Android Chrome a iOS Safari: přesnost polohy, oprávnění kompasu a chování při zamčení. Les, fotografie a týmový backend jsou mimo první verzi. Výsledky i čas jsou klientské a rodinná hra nebrání podvádění.
+Před hrou zbývá reálný průchod na Android Chrome a iOS Safari: přesnost polohy, oprávnění kompasu, plynulost a správný směr otáčení mapy a chování při zamčení. Les, fotografie a týmový backend jsou mimo první verzi. Výsledky i čas jsou klientské a rodinná hra nebrání podvádění.

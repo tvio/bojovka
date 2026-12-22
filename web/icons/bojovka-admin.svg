@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Bojovka – administrace</title>
+  <defs>
+    <linearGradient id="sky" x2="0.35" y2="1">
+      <stop stop-color="#9252ef"/>
+      <stop offset="1" stop-color="#44158d"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff5c9"/>
+      <stop offset="1" stop-color="#ffce72"/>
+    </linearGradient>
+    <path id="map" d="M75 132 Q75 120 87 116 L197 84 316 120 421 90 Q437 86 437 103 V374 Q437 386 425 390 L316 423 197 387 91 418 Q75 422 75 405Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+  <g transform="rotate(-7 256 256)">
+    <use href="#map" y="16" fill="#2a095d" opacity=".55"/>
+    <use href="#map" y="7" fill="#d28a3c"/>
+    <use href="#map" fill="url(#paper)"/>
+    <path fill="#edab43" opacity=".47" d="M197 84 316 120V423L197 387Z"/>
+    <path fill="#fff9db" d="M316 120 323 118V421L316 423Z"/>
+    <path fill="#fff9db" d="M190 86 197 84V387L190 389Z"/>
+    <g fill="none" stroke-linecap="round">
+      <circle cx="142" cy="334" r="23" stroke="#173052" stroke-width="16"/>
+      <path d="M202 334 C350 361 353 277 256 270 S124 162 267 180" stroke="#173052" stroke-width="22" stroke-dasharray="27 37"/>
+    </g>
+  </g>
+  <g transform="translate(257 198) rotate(-33)" stroke="#192745" stroke-linejoin="round" stroke-width="12">
+    <path d="M0 0 57 -37H218Q238 -37 238 -17V17Q238 37 218 37H57Z" fill="#fff3cd"/>
+    <path d="M57 -37H182V37H57Z" fill="#ff682d"/>
+    <path d="M63 -30H176V-12H63Z" fill="#ffac53" stroke="none"/>
+    <path d="M63 14H176V31H63Z" fill="#e63623" stroke="none"/>
+    <path d="M177 -37H218Q238 -37 238 -17V17Q238 37 218 37H177Z" fill="#ff758d"/>
+    <path d="M159 -37H184V37H159Z" fill="#e1edff" stroke-width="9"/>
+    <path d="M0 0 27 -17V17Z" fill="#192745" stroke-width="5"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "Bojovka",
+  "short_name": "Bojovka",
+  "description": "GPS bojovka: vyber trasu a hledej stanoviště podle šipky.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3ee",
+  "theme_color": "#245edb",
+  "icons": [
+    { "src": "icons/bojovka-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/bojovka-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/bojovka.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

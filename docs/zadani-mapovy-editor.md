@@ -16,7 +16,7 @@ Implementuj editor, ve kterém organizátor nejprve nakliká stanoviště na map
 
 - Zachovej otevření existující hry přes `?mode=edit&game=...` i import YAML. Po načtení zobraz všechny body a přizpůsob mapu jejich rozsahu.
 - Přidej akci „Nová trasa“, která otevře prázdný koncept bez předvyplněných stanovišť. Před nahrazením neexportované práce vyžádej potvrzení. Totéž platí pro import a aplikování zdrojového YAML.
-- Prázdná trasa nevyžaduje oprávnění k poloze. Nabídni „Moje poloha“, které o oprávnění požádá až po stisknutí. Zamítnutí nesmí blokovat ruční práci s mapou ani zadání souřadnic.
+- Prázdná trasa nevyžaduje oprávnění k poloze. Nabídni „Moje poloha“ (od 2026-12-22 „Sledovat polohu“ s průběžným sledováním a tlačítky Bod sem / Přesunout sem), které o oprávnění požádá až po stisknutí. Zamítnutí nesmí blokovat ruční práci s mapou ani zadání souřadnic.
 - Při založení nové trasy zachovej aktuální výřez mapy. Při prvním otevření bez bodů zvol rozumný výchozí výřez, který lze běžně posouvat a přibližovat.
 
 ## 3. Přidávání bodů
@@ -101,7 +101,7 @@ Zadání uživatele: místo stahování do Downloads ukládat trasu rovnou do `w
 
 - [x] **Uložit do games**: File System Access API, složka se pamatuje v IndexedDB (`bojovka-editor`). Jen Chrome/Edge na počítači, jinde je tlačítko skryté. Přepsání cizího existujícího souboru a složka jiného názvu než `games` vyžadují potvrzení.
 - [x] **Publikovat na GitHubu**: odkaz na webový editor GitHubu (`/new/main/web/games?filename=…&value=…`) s předvyplněným obsahem. U trasy otevřené z `?game=` odkaz na úpravu existujícího souboru a YAML ve schránce. Delší odkaz než 8000 znaků obsah nenese, vkládá se ze schránky. Commit spustí stávající workflow.
-- [x] **Hrát koncept** / **Koncept v simulaci**: validovaná trasa v `localStorage` pod `draft-route:<slug>`, hra na `?draft=<slug>`. Průběh má klíč `progress:<režim>:draft:<slug>:<digest>`, takže se nemíchá se zveřejněnou hrou. Editor konceptu je na `?mode=edit&draft=<slug>`.
+- [x] **Hrát koncept** / **Koncept v simulaci**: validovaná trasa v `localStorage` pod `draft-route:<slug>`, hra na `?draft=<slug>`. Průběh má klíč `progress:<režim>:draft:<slug>` (do 2026-12-22 s otiskem trasy na konci), takže se nemíchá se zveřejněnou hrou. Editor konceptu je na `?mode=edit&draft=<slug>`.
 - Všechny cesty používají stejnou validaci jako export; neúplnou trasu nejde uložit, publikovat ani hrát.
 - Testy: `tests/draft.test.js` (odkazy na GitHub, klíč konceptu), `tests/editor-browser.cjs` sekce 4 (zápis do složky přes OPFS místo skutečného výběru složky, zapamatování po reloadu, potvrzení přepsání, odkaz na GitHub a schránka, hraní konceptu v obou režimech, chybějící koncept, neúplný koncept). Prošlo na `/` i `/bojovka/`.
 - Ručně ověřit: skutečný dialog výběru složky v Chrome a zápis do repozitáře; že GitHub po přihlášení opravdu předvyplní obsah z parametru `value` a commit spustí nasazení. Automatické testy GitHub neotevírají.

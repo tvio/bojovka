@@ -1,4 +1,5 @@
 # Ukázková trasa na Letné. Před skutečnou hrou ověřte místa v terénu.
+title: Luční stezka
 arrivalRadiusM: 15
 showDistance: true
 showTarget: false

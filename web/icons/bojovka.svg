@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Bojovka – cesta k pokladu</title>
+  <defs>
+    <linearGradient id="sky" x2="0.35" y2="1">
+      <stop stop-color="#398fff"/>
+      <stop offset="1" stop-color="#1746bd"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff5c9"/>
+      <stop offset="1" stop-color="#ffce72"/>
+    </linearGradient>
+    <path id="map" d="M75 132 Q75 120 87 116 L197 84 316 120 421 90 Q437 86 437 103 V374 Q437 386 425 390 L316 423 197 387 91 418 Q75 422 75 405Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+  <g transform="rotate(-7 256 256)">
+    <use href="#map" y="16" fill="#103b96" opacity=".55"/>
+    <use href="#map" y="7" fill="#d28a3c"/>
+    <use href="#map" fill="url(#paper)"/>
+    <path fill="#edab43" opacity=".47" d="M197 84 316 120V423L197 387Z"/>
+    <path fill="#fff9db" d="M316 120 323 118V421L316 423Z"/>
+    <path fill="#fff9db" d="M190 86 197 84V387L190 389Z"/>
+    <g fill="none" stroke-linecap="round">
+      <circle cx="142" cy="334" r="23" stroke="#173052" stroke-width="16"/>
+      <path d="M202 334 C350 361 353 277 256 270 S124 162 267 180" stroke="#173052" stroke-width="22" stroke-dasharray="27 37"/>
+      <path d="M310 154 384 228 M384 154 310 228" stroke="#b74022" stroke-width="34" transform="translate(0 6)"/>
+      <path d="M310 154 384 228 M384 154 310 228" stroke="#f53b28" stroke-width="34"/>
+    </g>
+  </g>
+</svg>

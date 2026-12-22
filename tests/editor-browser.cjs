@@ -199,6 +199,42 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       await ctx.close();
     }
 
+    // 2b) Field editing: the organizer walks the route, sees their position and adds or moves stations where they stand.
+    {
+      const here = { latitude: 50.09655, longitude: 14.42085, accuracy: 6 };
+      const { ctx, page } = await open('?mode=edit&game=lucni-stezka', { permissions: ['geolocation'], geolocation: { latitude: 50.09, longitude: 14.41, accuracy: 50 } });
+      assert.equal(await page.locator('#addHere').isHidden(), true, 'no position, no Bod sem');
+      await page.locator('#locate').click();
+      await ctx.setGeolocation(here); // a fresh fix: emulated positions keep the time they were set, so the first one is stale
+      await page.waitForFunction(() => /Poloha ±6 m/.test(document.querySelector('#locate').textContent));
+      assert.equal(await page.locator('#locate').getAttribute('aria-pressed'), 'true');
+      await page.locator('#addHere').click();
+      assert.deepEqual(await types(page), ['Start', 'Otázka', 'Úkol', 'Úkol', 'Cíl'], 'new station before the finish');
+      assert.equal(await coords(page), '50.09655N, 14.42085E');
+      await field(page, 'text').fill('Nový bod na skutečné cestě');
+      await item(page, 3).click();
+      const moved = { latitude: 50.0968, longitude: 14.4214, accuracy: 4 };
+      await ctx.setGeolocation(moved);
+      await page.waitForFunction(() => /Poloha ±4 m/.test(document.querySelector('#locate').textContent));
+      await page.locator('#moveHere').click();
+      assert.equal(await coords(page), '50.0968N, 14.4214E');
+      const { game } = await exportYaml(page);
+      assert.deepEqual(game.waypoints.map(w => w.id), ['start', 'svetove-strany', 'rozhlizeni', 'bod-5', 'cil']);
+      assert.deepEqual([game.waypoints[2].latitude, game.waypoints[2].longitude], [50.0968, 14.4214], 'existing id kept, only moved');
+      // Imprecise fix asks first; refusing places nothing.
+      acceptDialogs = false;
+      await ctx.setGeolocation({ ...moved, accuracy: 35 });
+      await page.waitForFunction(() => /Poloha ±35 m/.test(document.querySelector('#locate').textContent));
+      await page.locator('#addHere').click();
+      assert.match(dialogs.at(-1), /nepřesná \(±35 m\)/);
+      assert.equal((await types(page)).length, 5);
+      acceptDialogs = true;
+      await page.locator('#locate').click();
+      assert.equal(await page.locator('#locate').innerText(), '◎ Sledovat polohu');
+      assert.equal(await page.locator('#addHere').isHidden(), true);
+      await ctx.close();
+    }
+
     // 3) Phone: no GPS needed, denied location, touch, single point, empty route, bottom sheet.
     {
       const { ctx, page } = await open('?mode=edit', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -310,7 +346,8 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       await popup.locator('#teleport').click();
       await popup.getByRole('button', { name: 'Vyrazit na cestu' }).click();
       const keys = await popup.evaluate(() => Object.keys(localStorage));
-      assert.ok(keys.some(k => k.startsWith('progress:mock:draft:koncept-test:')), 'draft progress has its own key');
+      assert.ok(keys.includes('progress:mock:draft:koncept-test'), 'draft progress has its own key');
+      assert.equal(keys.some(k => k.startsWith('progress:mock:koncept-test')), false, 'draft progress never mixes with the published game');
       assert.equal(keys.includes('route:koncept-test'), false, 'a draft is never stored as a published route');
       await popup.goto(url('?mode=edit&draft=koncept-test'));
       await popup.locator('#list li').first().waitFor();
@@ -329,6 +366,6 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
     }
 
     assert.deepEqual(errors, []);
-    console.log(`PASS (${BASE.href}) editor: add mode, start/tasks/finish, marker click/drag/keyboard, detail drafts, validation links, coordinates, reorder (buttons + drag), delete/undo, start assignment, spacing, YAML guard, import/export round trip, offline reload, phone touch/sheet, denied location, save to games folder, GitHub publish links, draft play, no JS errors`);
+    console.log(`PASS (${BASE.href}) editor: add mode, start/tasks/finish, marker click/drag/keyboard, detail drafts, validation links, coordinates, reorder (buttons + drag), delete/undo, start assignment, spacing, YAML guard, import/export round trip, offline reload, field editing (follow position, Bod sem, Přesunout sem), phone touch/sheet, denied location, save to games folder, GitHub publish links, draft play, no JS errors`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
