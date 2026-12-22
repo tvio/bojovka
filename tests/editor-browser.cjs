@@ -26,7 +26,7 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => { dialogs.push(d.message()); if (d.type() === 'beforeunload' || acceptDialogs) d.accept(); else d.dismiss(); });
-    await page.goto(url(query));
+    await page.goto(url(`admin/${query}`)); // the editor belongs to the organizer app
     await page.locator('#emap.leaflet-container').waitFor();
     return { ctx, page };
   }
@@ -331,7 +331,7 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       assert.equal(opened.pathname, '/tvio/bojovka/new/main/web/games');
       assert.equal(opened.searchParams.get('filename'), 'rybnik.yaml');
       assert.deepEqual(parseGame(opened.searchParams.get('value')), original, 'a new game is prefilled in the GitHub URL');
-      assert.match(await page.locator('#feedback').innerText(), /tvio\.github\.io\/bojovka\/\?game=rybnik/);
+      assert.match(await page.locator('#feedback').innerText(), /tvio\.github\.io\/bojovka\/hra\/\?game=rybnik/);
 
       await setSlug('koncept-test'); await item(page, 1).click(); await field(page, 'title').fill('Koncept start');
       let [popup] = await Promise.all([ctx.waitForEvent('page'), page.locator('#playDraft').click()]);
@@ -349,11 +349,11 @@ const source = fs.readFileSync(path.join(__dirname, '../web/games/lucni-stezka.y
       assert.ok(keys.includes('progress:mock:draft:koncept-test'), 'draft progress has its own key');
       assert.equal(keys.some(k => k.startsWith('progress:mock:koncept-test')), false, 'draft progress never mixes with the published game');
       assert.equal(keys.includes('route:koncept-test'), false, 'a draft is never stored as a published route');
-      await popup.goto(url('?mode=edit&draft=koncept-test'));
+      await popup.goto(url('admin/?mode=edit&draft=koncept-test'));
       await popup.locator('#list li').first().waitFor();
       assert.match(await popup.locator('#list li').first().innerText(), /Koncept start/, 'the draft opens in the editor');
       assert.match(await popup.locator('.me-section a.link').innerText(), /Zpět do konceptu koncept-test/);
-      await popup.goto(url('?draft=neexistuje'));
+      await popup.goto(url('hra/?draft=neexistuje'));
       assert.match(await popup.locator('.errorpage').innerText(), /v tomto prohlížeči není/);
       await popup.close();
 

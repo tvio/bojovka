@@ -193,6 +193,6 @@ export function githubPublish(slug, yaml, { existing = false, repo = GITHUB_REPO
     path, editUrl, newUrl,
     url: existing ? editUrl : newUrl,
     needsPaste: existing || newUrl === blankUrl,
-    gameUrl: `https://${repo.owner}.github.io/${repo.repo}/?game=${encodeURIComponent(slug)}`,
+    gameUrl: `https://${repo.owner}.github.io/${repo.repo}/hra/?game=${encodeURIComponent(slug)}`,
   };
 }

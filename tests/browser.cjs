@@ -18,7 +18,7 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
       AudioContext.prototype.createOscillator = function () { window.signals.tones++; return create.call(this); };
     });
     const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(url('?game=lucni-stezka&dev=1'));
+    await page.goto(url('hra/?game=lucni-stezka&dev=1'));
     await page.locator('#teleport').waitFor();
     await page.locator('#mockAccuracy').fill('21'); await page.locator('#teleport').click();
     assert.equal(await page.locator('#station').evaluate(el => el.open),false);
@@ -57,7 +57,7 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     assert.equal(await page.locator('.score').isVisible(),true);
     assert.equal(await page.locator('.score').innerText(),'1 / 1');
     assert.deepEqual(errors,[]);
-    await page.goto(url('?game=lucni-stezka&dev=1'));
+    await page.goto(url('hra/?game=lucni-stezka&dev=1'));
     await page.evaluate(() => localStorage.clear()); await page.reload();
     await page.locator('#teleport').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
@@ -79,7 +79,7 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     const waypoints = [[50.0960,14.4200],[50.0964,14.4206],[50.0967,14.4212],[50.0970,14.4218]];
     const gpsContext = await browser.newContext({viewport:{width:390,height:844},permissions:['geolocation'],geolocation:{latitude:50.0900,longitude:14.4100,accuracy:5}});
     const real = await gpsContext.newPage(); real.on('pageerror', e => errors.push(e.message));
-    await real.goto(url('?game=lucni-stezka'));
+    await real.goto(url('hra/?game=lucni-stezka'));
     await real.locator('#status').waitFor();
     assert.equal(await real.locator('#manual').isHidden(),true);
     const moveTo = async ([latitude,longitude]) => { await gpsContext.setGeolocation({latitude,longitude,accuracy:5}); await real.locator('#station[open]').waitFor(); };
@@ -94,7 +94,7 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     // Denied location shows the retry button in the header.
     const deniedContext = await browser.newContext({viewport:{width:390,height:844}});
     const denied = await deniedContext.newPage(); denied.on('pageerror', e => errors.push(e.message));
-    await denied.goto(url('?game=lucni-stezka'));
+    await denied.goto(url('hra/?game=lucni-stezka'));
     await denied.locator('.top #retry').waitFor();
     assert.match(await denied.locator('#status').innerText(),/Povol polohu/);
     await deniedContext.close();
@@ -102,7 +102,7 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     // Map turns with the phone compass (synthetic orientation events), drag and tap still follow the finger.
     const compassContext = await browser.newContext({viewport:{width:390,height:844}});
     const turn = await compassContext.newPage(); turn.on('pageerror', e => errors.push(e.message));
-    await turn.goto(url('?game=lucni-stezka&dev=1'));
+    await turn.goto(url('hra/?game=lucni-stezka&dev=1'));
     await turn.locator('#teleport').waitFor();
     // Browsers with DeviceOrientationEvent.requestPermission (iOS Safari, newer Chrome) first invite a tap.
     assert.match(await turn.locator('#orientation').innerText(),/^(Zapnout kompas|Bez kompasu)$/);
@@ -153,8 +153,8 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     const editContext = await browser.newContext({viewport:{width:390,height:844}});
     const edit = await editContext.newPage(); edit.on('pageerror', e => errors.push(e.message));
     const sample = fs.readFileSync(require('node:path').join(__dirname,'../web/games/lucni-stezka.yaml'),'utf8');
-    await edit.goto(url('./')); await edit.evaluate(yaml => localStorage.setItem('draft-route:upravy', yaml), sample);
-    await edit.goto(url('?draft=upravy&dev=1')); await edit.locator('#teleport').waitFor();
+    await edit.goto(url('hra/')); await edit.evaluate(yaml => localStorage.setItem('draft-route:upravy', yaml), sample);
+    await edit.goto(url('hra/?draft=upravy&dev=1')); await edit.locator('#teleport').waitFor();
     await edit.locator('#teleport').click(); await edit.getByRole('button',{name:'Vyrazit na cestu'}).click();
     await edit.locator('#teleport').click(); await edit.getByLabel('Na východě',{exact:true}).check(); await edit.getByRole('button',{name:'Odeslat odpověď'}).click();
     await edit.waitForFunction(() => /Stanoviště 3 z 4/.test(document.querySelector('#progress').textContent));
@@ -173,26 +173,33 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     assert.match(await edit.locator('.summary').innerText(),/Přeskočená stanoviště: 1/);
     await editContext.close();
 
-    // Home screens and installable manifests: player (index.html) and organizer (admin.html).
+    // Home screens and installable manifests: player (hra/) and organizer (admin/).
     const homeContext = await browser.newContext({viewport:{width:390,height:844}});
     const home = await homeContext.newPage(); home.on('pageerror', e => errors.push(e.message));
-    await home.goto(url('./'));
+    await home.goto(url('hra/'));
     await home.getByRole('heading',{name:'Vítej v Bojovce'}).waitFor();
     const playerGames = await home.locator('.game strong').allInnerTexts();
     assert.ok(playerGames.includes('Luční stezka'), JSON.stringify(playerGames));
     assert.equal(await home.getByRole('link',{name:/Upravit|Správa/}).count(),0,'player home has no editing entry');
-    for (const [page, manifestName, icon] of [['./','manifest.webmanifest','bojovka'],['admin.html','admin.webmanifest','bojovka-admin']]) {
+    // Each app has its own folder and manifest scope; the scopes must not contain each other, otherwise
+    // the browser treats the organizer pages as part of the installed player app.
+    const scopes = [];
+    for (const [page, icon] of [['hra/','bojovka'],['admin/','bojovka-admin']]) {
+      const manifestName = `${page}manifest.webmanifest`;
       await home.goto(url(page));
       const href = await home.locator('link[rel=manifest]').getAttribute('href');
-      assert.equal(href,`./${manifestName}`);
+      assert.equal(href,'./manifest.webmanifest');
       const manifest = await home.evaluate(async href => (await fetch(href)).json(), href);
       assert.equal(manifest.display,'standalone'); assert.equal(new URL(manifest.start_url, url(manifestName)).href,url(page));
+      scopes.push(new URL(manifest.scope, url(manifestName)).href);
       for (const size of ['192x192','512x512']) {
         const entry = manifest.icons.find(i => i.sizes === size); assert.ok(entry?.src.includes(`${icon}-${size.split('x')[0]}.png`), `${manifestName} ${size}`);
         const dims = await home.evaluate(async src => { const img = new Image(); img.src = src; await img.decode(); return `${img.naturalWidth}x${img.naturalHeight}`; }, new URL(entry.src, url(manifestName)).href);
         assert.equal(dims,size,`${entry.src} has the declared size`);
       }
     }
+    assert.deepEqual(scopes,[url('hra/'),url('admin/')]);
+    assert.ok(!scopes[0].startsWith(scopes[1]) && !scopes[1].startsWith(scopes[0]),`separate scopes ${scopes}`);
     await home.getByRole('heading',{name:'Správa tras'}).waitFor();
     await home.locator('.game',{hasText:'Luční stezka'}).getByRole('link',{name:'Upravit'}).click();
     await home.locator('#slug').waitFor({state:'attached'});
@@ -207,13 +214,23 @@ const executablePath = process.env.CHROME_PATH || (fs.existsSync(DEFAULT_CHROME)
     await homeContext.setOffline(true);
     await home.reload(); await home.getByRole('heading',{name:'Správa tras'}).waitFor();
     assert.ok((await home.locator('.game strong').allInnerTexts()).includes('Luční stezka'),'admin list offline');
-    await home.goto(url('./')); await home.getByRole('heading',{name:'Vítej v Bojovce'}).waitFor();
+    await home.goto(url('hra/')); await home.getByRole('heading',{name:'Vítej v Bojovce'}).waitFor();
     await home.locator('.game',{hasText:'Luční stezka'}).getByRole('link',{name:'Hrát'}).click();
     await home.locator('#status').waitFor();
     assert.equal(await home.locator('.top h1').innerText(),'Luční stezka');
     await homeContext.close();
 
+    // Old addresses keep working: the root forwards to the player app (editing to the organizer app), admin.html to admin/.
+    const redirectContext = await browser.newContext({viewport:{width:390,height:844}});
+    const old = await redirectContext.newPage(); old.on('pageerror', e => errors.push(e.message));
+    for (const [from, to] of [['?game=lucni-stezka&dev=1','hra/?game=lucni-stezka&dev=1'],['','hra/'],['?mode=edit&game=lucni-stezka','admin/?mode=edit&game=lucni-stezka'],['admin.html','admin/'],['admin.html?mode=edit','admin/?mode=edit']]) {
+      await old.goto(url(from),{waitUntil:'commit'});
+      await old.waitForURL(url(to));
+    }
+    await old.locator('#emap.leaflet-container').waitFor();
+    await redirectContext.close();
+
     assert.deepEqual(errors,[]);
-    console.log(`PASS (${BASE.href}): accuracy gate, full game, modal restore, offline reload, score restore, online after finish, mobile width, compact header controls, real GPS mode, denied location retry, compass-rotated map, arrival sound+vibration, player/admin home + manifests + offline, route edit keeps progress, no JS errors`);
+    console.log(`PASS (${BASE.href}): accuracy gate, full game, modal restore, offline reload, score restore, online after finish, mobile width, compact header controls, real GPS mode, denied location retry, compass-rotated map, arrival sound+vibration, player/admin home + manifests + offline, route edit keeps progress, separate app scopes + old address redirects, no JS errors`);
   } finally { await browser.close(); }
 })().catch(e => {console.error(e);process.exitCode=1;});

@@ -1,4 +1,4 @@
-// Home screens: the player picks a route to play (index.html), the organizer picks one to edit (admin.html).
+// Home screens: the player picks a route to play (hra/), the organizer picks one to edit (admin/).
 import { parseGame, validGamesIndex } from './core.js';
 import { draftStorageKey } from './draft.js';
 
@@ -43,15 +43,15 @@ export async function showHome(root, area) {
   const offlineNote = offline ? `<p class="notice">Seznam tras se nepodařilo načíst${games.length ? '. Níže jsou trasy uložené v tomto zařízení' : ''}. Zkontroluj připojení a obnov stránku.</p>` : '';
   if (area === 'admin') {
     const drafts = storedRoutes(draftStorageKey(''));
-    root.innerHTML = `<section class="home admin"><img class="home-logo" src="./icons/bojovka-admin.svg" alt="" width="96" height="96">
+    root.innerHTML = `<section class="home admin"><img class="home-logo" src="../icons/bojovka-admin.svg" alt="" width="96" height="96">
       <h1>Správa tras</h1><p>Vyber trasu, kterou chceš upravit. Změny zveřejníš v editoru tlačítkem <strong>Publikovat na GitHubu</strong>, hráčům se projeví po nasazení a obnovení stránky.</p>
       <p>${link('?mode=edit', '+ Nová trasa')}</p>
       <h2>Zveřejněné trasy</h2>${offlineNote}${games.length ? gameList(games, g => link(`?mode=edit&game=${q(g.slug)}`, 'Upravit') + link(`?game=${q(g.slug)}&dev=1`, 'Simulace', true)) : '<p class="muted">Žádná zveřejněná trasa.</p>'}
       ${drafts.length ? `<h2>Koncepty v tomto prohlížeči</h2><p class="muted">Uložené tlačítkem Hrát koncept, nejsou zveřejněné.</p>${gameList(drafts, g => link(`?mode=edit&draft=${q(g.slug)}`, 'Upravit') + link(`?draft=${q(g.slug)}&dev=1`, 'Simulace', true))}` : ''}
-      <p class="muted"><a class="link" href="./">Hráčská část</a></p></section>`;
+      <p class="muted"><a class="link" href="../hra/">Hráčská část</a></p></section>`;
     return;
   }
-  root.innerHTML = `<section class="home"><img class="home-logo" src="./icons/bojovka.svg" alt="" width="96" height="96">
+  root.innerHTML = `<section class="home"><img class="home-logo" src="../icons/bojovka.svg" alt="" width="96" height="96">
     <h1>Vítej v Bojovce</h1><p>Vyber si bojovku. Na trase tě povede šipka, na každém stanovišti tě čeká úkol nebo otázka.</p>
     ${offlineNote}${games.length ? gameList(games, g => link(`?game=${q(g.slug)}`, 'Hrát')) : '<p class="muted">Zatím tu není žádná bojovka.</p>'}</section>`;
 }

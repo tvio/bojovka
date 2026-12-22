@@ -4,7 +4,7 @@ Statická mobilní hra v češtině pro otevřený terén. Čistý JavaScript, L
 
 ## Struktura
 
-- `web/` – celý web (index.html pro hráče, admin.html pro správu tras, manifesty, icons, sw.js, src, games, vendor). Přesně tento obsah se nasazuje na GitHub Pages. V `web/src/` je herní logika (`core.js`), hra (`app.js`), úvodní obrazovky (`home.js`), mapový editor (`editor.js`) a logika rozpracované trasy pro editor (`draft.js`).
+- `web/` – celý web: `hra/` (hráčská aplikace s vlastním manifestem), `admin/` (správa tras s vlastním manifestem), `index.html` a `admin.html` (jen přesměrování ze starších adres), icons, sw.js, src, games, vendor. Přesně tento obsah se nasazuje na GitHub Pages. V `web/src/` je herní logika (`core.js`), hra (`app.js`), úvodní obrazovky (`home.js`), mapový editor (`editor.js`) a logika rozpracované trasy pro editor (`draft.js`).
 - `scripts/games-index.mjs` – vygeneruje `web/games/index.json`, seznam tras pro úvodní obrazovku (GitHub Pages neumí vypsat složku). Spouští ho `npm start` a nasazení; soubor se necommituje.
 - `tests/` – jednotkové testy (`core.test.js`, `draft.test.js`) a prohlížečové testy hry (`browser.cjs`) a editoru (`editor-browser.cjs`).
 - `docs/` – zadání, připomínky a jednorázová zadání (např. `zadani-mapovy-editor.md`).
@@ -18,16 +18,18 @@ Z kořene repozitáře:
 npm start   # = seznam tras (npm run games-index) + python3 -m http.server 5173 --bind 127.0.0.1 --directory web
 ```
 
-- Výběr bojovky (hráč): http://localhost:5173/
-- Správa tras (organizátor): http://localhost:5173/admin.html
-- Hra: http://localhost:5173/?game=lucni-stezka
-- Simulace: http://localhost:5173/?game=lucni-stezka&dev=1
-- Editor existující trasy: http://localhost:5173/?mode=edit&game=lucni-stezka
-- Editor nové trasy: http://localhost:5173/?mode=edit
+- Výběr bojovky (hráč): http://localhost:5173/hra/
+- Správa tras (organizátor): http://localhost:5173/admin/
+- Hra: http://localhost:5173/hra/?game=lucni-stezka
+- Simulace: http://localhost:5173/hra/?game=lucni-stezka&dev=1
+- Editor existující trasy: http://localhost:5173/admin/?mode=edit&game=lucni-stezka
+- Editor nové trasy: http://localhost:5173/admin/?mode=edit
+
+Starší adresy bez složky (`/?game=…`, `/?mode=edit…`, `/admin.html`) přesměrují do správné aplikace.
 
 V simulaci klikni do mapy, přeskoč na aktuální bod nebo spusť chůzi rychlostí 5 km/h. Lze změnit přesnost, stáří a dostupnost polohy. Počítač nemá kompas: otáčení mapy vyzkoušíš zaškrtnutím **Kompas** a posuvníkem **Směr telefonu** (alternativně Chrome DevTools → Sensors → Orientation). Testovací průběh má vlastní úložiště. Ukázková trasa je na Letné; před použitím venku ověř souřadnice a přístupnost míst.
 
-Hráčská část a správa tras jsou dvě instalovatelné aplikace (PWA) se samostatnými manifesty a ikonami z `web/icons/`. Na telefonu je přidáš na plochu z menu prohlížeče (Android Chrome: **Přidat na plochu / Instalovat aplikaci**, iOS Safari: **Sdílet → Přidat na plochu**), každou ze své stránky. Hráčská úvodní obrazovka nabízí jen hraní; úpravy jsou v **Správě tras** (zveřejněné trasy, koncepty uložené v tomto prohlížeči, nová trasa). Po dohrání vede tlačítko zpět na výběr bojovek. Seznam tras se po přidání nové trasy objeví po nasazení; lokálně po restartu `npm start`, nebo hned po **Uložit do games**.
+Hráčská část (`hra/`) a správa tras (`admin/`) jsou dvě instalovatelné aplikace (PWA) se samostatnými manifesty a ikonami z `web/icons/`. Každá je ve vlastní složce, aby se rozsahy (`scope`) manifestů nepřekrývaly; jinak prohlížeč stránky správy přiřadí k nainstalované hráčské aplikaci. Na telefonu je přidáš na plochu z menu prohlížeče (Android Chrome: **Přidat na plochu / Instalovat aplikaci**, iOS Safari: **Sdílet → Přidat na plochu**), každou ze své stránky. Kdo aplikaci nainstaloval před 2026-12-22 (tehdy s rozsahem celého webu), ať ji odinstaluje a nainstaluje znovu z `hra/` a `admin/`. Hráčská úvodní obrazovka nabízí jen hraní; úpravy jsou v **Správě tras** (zveřejněné trasy, koncepty uložené v tomto prohlížeči, nová trasa). Po dohrání vede tlačítko zpět na výběr bojovek. Seznam tras se po přidání nové trasy objeví po nasazení; lokálně po restartu `npm start`, nebo hned po **Uložit do games**.
 
 Pro mobil použij HTTPS: nasazenou verzi na GitHub Pages (viz níže), nebo dočasně tunel, například `cloudflared tunnel --url http://localhost:5173`. Samotná LAN adresa přes HTTP pro geolokaci nestačí. Pro skutečnou hru nepoužívej `dev=1`.
 
@@ -35,7 +37,7 @@ Pro mobil použij HTTPS: nasazenou verzi na GitHub Pages (viz níže), nebo doč
 
 Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, potom doplníš jejich obsah. Na počítači je vedle mapy panel se seznamem a detailem bodu, na telefonu vysouvací spodní panel (tlačítko **Sbalit/Rozbalit**). Editor funguje i bez mapového podkladu a nepotřebuje GPS; poloha se zjišťuje jen po stisknutí **Sledovat polohu**.
 
-1. Otevři **Správu tras** (`admin.html`) a vyber trasu nebo **Nová trasa**; přímé adresy jsou `?mode=edit` (nová trasa) a `?mode=edit&game=nazev` (úprava existující). Odkaz **← Trasy** v hlavičce editoru vede zpět. Pole **Název hry pro hráče** (nepovinné, v YAML `title`) se zobrazuje ve výběru bojovek a v hlavičce hry; bez něj se ukazuje název souboru. V editoru lze také **Načíst YAML** nebo začít **Novou trasu**.
+1. Otevři **Správu tras** (`admin/`) a vyber trasu nebo **Nová trasa**; přímé adresy jsou `?mode=edit` (nová trasa) a `?mode=edit&game=nazev` (úprava existující). Odkaz **← Trasy** v hlavičce editoru vede zpět. Pole **Název hry pro hráče** (nepovinné, v YAML `title`) se zobrazuje ve výběru bojovek a v hlavičce hry; bez něj se ukazuje název souboru. V editoru lze také **Načíst YAML** nebo začít **Novou trasu**.
 2. Zapni **Přidávat body** a klepej do mapy. První bod je Start, další jsou Úkoly. Mimo tento režim klepnutí do mapy nic nevytváří; posun mapy ani klepnutí na značku bod nepřidají. Na telefonu se panel při přidávání sbalí, aby byla vidět mapa.
 3. **Ukončit trasu** udělá z posledního bodu Cíl a přidávání vypne. Body přidané potom se vloží před Cíl.
 4. Klepni na značku nebo položku seznamu a doplň **Typ** (Úkol/Otázka), **Název**, **Zadání**, u otázky odpovědi a správnou odpověď, případně nápovědu a vlastní poloměr. Rozepsané hodnoty zůstávají při přepínání bodů. Nedokončené body mají přerušovaný okraj a štítek „nedokončené“.
@@ -48,7 +50,7 @@ Trasu vytvoříš v editoru přímo v mapě: nejdřív naklikáš stanoviště, 
 | --- | --- | --- |
 | **Stáhnout YAML** | Stáhne `nazev.yaml`, který ručně uložíš do `web/games/`, commitneš a pushneš. | všude |
 | **Uložit do games** | Zapíše `nazev.yaml` přímo do vybrané složky. Poprvé vyber `web/games` v repozitáři; prohlížeč si ji zapamatuje (po restartu se jen zeptá na povolení), jinou zvolíš přes **Změnit složku**. Přepsání jiného existujícího souboru potvrzuješ. Na `npm start` je hra hned na `?game=nazev`; na Pages až po commitu a pushi. | Chrome/Edge na počítači (File System Access API); jinde se tlačítko neukáže |
-| **Publikovat na GitHubu** | Otevře na GitHubu nový soubor `web/games/nazev.yaml` s obsahem trasy; stačí dát **Commit changes** a workflow hru za 1–2 min nasadí na https://tvio.github.io/bojovka/?game=nazev. U trasy otevřené z `?game=` místo toho otevře úpravu existujícího souboru a YAML vloží do schránky (Ctrl+A, Ctrl+V). Dlouhá trasa se do odkazu nevejde, pak se také vkládá ze schránky. Nepotřebuje token ani backend, jen přihlášení na GitHubu s právem zápisu. | všude, i z telefonu |
+| **Publikovat na GitHubu** | Otevře na GitHubu nový soubor `web/games/nazev.yaml` s obsahem trasy; stačí dát **Commit changes** a workflow hru za 1–2 min nasadí na https://tvio.github.io/bojovka/hra/?game=nazev. U trasy otevřené z `?game=` místo toho otevře úpravu existujícího souboru a YAML vloží do schránky (Ctrl+A, Ctrl+V). Dlouhá trasa se do odkazu nevejde, pak se také vkládá ze schránky. Nepotřebuje token ani backend, jen přihlášení na GitHubu s právem zápisu. | všude, i z telefonu |
 | **Hrát koncept** / **Koncept v simulaci** | Uloží trasu jen do tohoto prohlížeče a otevře ji v nové kartě na `?draft=nazev` (případně s `&dev=1`). Nic se nezveřejní. Průběh konceptu je oddělený od zveřejněné hry stejného jména; po úpravě v editoru tlačítko stiskni znovu. Koncept jde zpět do editoru přes `?mode=edit&draft=nazev`. | všude, i offline |
 
 Cílový repozitář pro **Publikovat na GitHubu** je konstanta `GITHUB_REPO` ve `web/src/draft.js` (při forku ji změň). Rozpracovaný koncept editor jinak nikam neukládá; při zavření stránky s neexportovanými změnami prohlížeč varuje. Před nahrazením rozpracované trasy (nová trasa, import, použití YAML) se editor zeptá. Čára mezi body ukazuje jen pořadí, ne průchodnou cestu. **Zdrojový YAML** v pokročilých údajích lze upravit ručně; úpravy se projeví až tlačítkem **Použít YAML** a neplatný YAML koncept nezmění.
@@ -81,7 +83,7 @@ Když telefon posílá data kompasu, mapa se otáčí s telefonem: nahoře je v�
 
 ### Postup: nová hra kolem domu
 
-1. `npm start`, otevři http://localhost:5173/?mode=edit a dej **Sledovat polohu** (nebo mapu posuň ručně).
+1. `npm start`, otevři http://localhost:5173/admin/?mode=edit a dej **Sledovat polohu** (nebo mapu posuň ručně).
 2. V **Nastavení hry** dej poloměr 5–8 m, zapni **Přidávat body** a naklikej trasu s rozestupy aspoň 20–30 m. Pak **Ukončit trasu**.
 3. Doplň obsah bodů, do **Název souboru** napiš např. `barak` a vyzkoušej trasu tlačítkem **Koncept v simulaci**.
 4. Dej **Uložit do games** (poprvé vyber složku `web/games`), commitni a pushni. Bez repozitáře po ruce dej **Publikovat na GitHubu** a na GitHubu **Commit changes**. Po doběhnutí workflow je hra na https://tvio.github.io/bojovka/?game=barak.
@@ -147,11 +149,11 @@ První nasazení:
 
 | Režim | URL |
 | --- | --- |
-| Výběr bojovky | https://tvio.github.io/bojovka/ |
-| Správa tras | https://tvio.github.io/bojovka/admin.html |
-| Hra s GPS | https://tvio.github.io/bojovka/?game=lucni-stezka |
-| Simulace | https://tvio.github.io/bojovka/?game=lucni-stezka&dev=1 |
-| Editor | https://tvio.github.io/bojovka/?mode=edit&game=lucni-stezka |
+| Výběr bojovky | https://tvio.github.io/bojovka/hra/ |
+| Správa tras | https://tvio.github.io/bojovka/admin/ |
+| Hra s GPS | https://tvio.github.io/bojovka/hra/?game=lucni-stezka |
+| Simulace | https://tvio.github.io/bojovka/hra/?game=lucni-stezka&dev=1 |
+| Editor | https://tvio.github.io/bojovka/admin/?mode=edit&game=lucni-stezka |
 
 Web běží v podsložce `/bojovka/`; všechny cesty jsou relativní, takže funguje lokálně na `/` i na Pages. Čisté adresy `/bojovka/nazev` zatím nejsou nakonfigurované; podporovaná varianta používá query parametry.
 

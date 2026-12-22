@@ -7,8 +7,9 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','
 const params = new URLSearchParams(location.search);
 // ?draft=<slug> plays a route saved by the editor's "Hrát koncept" in this browser only.
 const isDraft = params.has('draft');
-const slug = isDraft ? params.get('draft') : params.get('game') || location.pathname.match(/\/bojovka\/([a-z0-9-]+)\/?$/)?.[1] || null;
-// admin.html is the organizer's entry (own manifest and icon); index.html is the player's.
+const pathSlug = location.pathname.match(/\/bojovka\/([a-z0-9-]+)\/?$/)?.[1];
+const slug = isDraft ? params.get('draft') : params.get('game') || (pathSlug === 'hra' || pathSlug === 'admin' ? null : pathSlug) || null;
+// hra/ is the player's app, admin/ the organizer's; each folder has its own manifest scope, so they install as two apps.
 const area = document.documentElement.dataset.area === 'admin' ? 'admin' : 'player';
 const mock = params.get('dev') === '1';
 let storageWarning = false;
@@ -187,7 +188,7 @@ async function boot() {
     stopWatch(); clearInterval(timer); audio?.close().catch(() => {}); cancelAnimationFrame(rotationFrame); clearTimeout(compassNoteTimer); wake?.release(); gameEvents.abort();
     try { map.remove(); } catch {}
     const result = score(state,game);
-    root.innerHTML = `<section class="summary"><div class="eyebrow">Bojovka dokončena${mock ? ' · test' : ''}</div><h1>${esc(title)}</h1><h2>Cesta je za tebou!</h2><div class="score">${result.correct} / ${result.total}</div><p>Správné odpovědi · čas <strong>${duration(state.finishedAt - state.startedAt)}</strong></p>${game.waypoints.map((w,i) => w.type === 'question' ? `<div class="result"><strong>${esc(w.title || w.id)}</strong><p>Tvoje odpověď: ${state.skipped.includes(i) ? 'přeskočeno (stanoviště přibylo nebo se změnilo během hry)' : esc(w.options[state.answers[i]])}<br>Správná odpověď: ${esc(w.options[w.correctAnswer])}</p></div>` : '').join('')}<p class="muted">Splněné úkoly: ${game.waypoints.filter((w, i) => w.type === 'task' && !state.skipped.includes(i)).length}.${state.skipped.length ? ` Přeskočená stanoviště: ${state.skipped.length}.` : ''} Ruční příchody: ${state.arrivals.filter(a => a?.manual).length}.</p><button id="restart">Hrát znovu</button> <a class="button secondary" href="./${area === 'admin' ? 'admin.html' : ''}">${area === 'admin' ? 'Správa tras' : 'Výběr bojovek'}</a></section>`;
+    root.innerHTML = `<section class="summary"><div class="eyebrow">Bojovka dokončena${mock ? ' · test' : ''}</div><h1>${esc(title)}</h1><h2>Cesta je za tebou!</h2><div class="score">${result.correct} / ${result.total}</div><p>Správné odpovědi · čas <strong>${duration(state.finishedAt - state.startedAt)}</strong></p>${game.waypoints.map((w,i) => w.type === 'question' ? `<div class="result"><strong>${esc(w.title || w.id)}</strong><p>Tvoje odpověď: ${state.skipped.includes(i) ? 'přeskočeno (stanoviště přibylo nebo se změnilo během hry)' : esc(w.options[state.answers[i]])}<br>Správná odpověď: ${esc(w.options[w.correctAnswer])}</p></div>` : '').join('')}<p class="muted">Splněné úkoly: ${game.waypoints.filter((w, i) => w.type === 'task' && !state.skipped.includes(i)).length}.${state.skipped.length ? ` Přeskočená stanoviště: ${state.skipped.length}.` : ''} Ruční příchody: ${state.arrivals.filter(a => a?.manual).length}.</p><button id="restart">Hrát znovu</button> <a class="button secondary" href="./">${area === 'admin' ? 'Správa tras' : 'Výběr bojovek'}</a></section>`;
     $('#restart').onclick = () => { if (confirm('Smazat tento průběh a začít znovu?')) { save(stateKey, serializeState(newState(), game)); location.reload(); } };
   }
   function tick() {

@@ -98,7 +98,7 @@ test('GitHub publish links: prefilled new file, edit of an existing file, long r
   assert.equal(u.searchParams.get('filename'), 'rybnik.yaml');
   assert.equal(u.searchParams.get('value'), yaml, 'content survives URL encoding exactly');
   assert.equal(fresh.editUrl, 'https://github.com/ja/hra/edit/main/web/games/rybnik.yaml');
-  assert.equal(fresh.gameUrl, 'https://ja.github.io/hra/?game=rybnik');
+  assert.equal(fresh.gameUrl, 'https://ja.github.io/hra/hra/?game=rybnik'); // repository named "hra", player app in its hra/ folder
 
   const existing = githubPublish('rybnik', yaml, { repo, existing: true });
   assert.equal(existing.url, existing.editUrl);

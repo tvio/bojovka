@@ -42,7 +42,7 @@ export function initEditor(root, source, initialSlug, { fromDraft = false } = {}
       <div id="mapNotice" class="me-mapnotice" hidden>Mapový podklad se nenačetl. Body můžeš dál přetahovat nebo je přidat podle souřadnic v panelu.</div>
     </div>
     <aside class="me-panel" id="panel">
-      <div class="me-head"><div><div class="eyebrow"><a class="link" href="./admin.html">← Trasy</a> · Editor bojovky</div><strong id="summary"></strong></div><button id="togglePanel" class="secondary me-toggle" aria-expanded="true" aria-controls="panelBody">Sbalit</button></div>
+      <div class="me-head"><div><div class="eyebrow"><a class="link" href="../admin/">← Trasy</a> · Editor bojovky</div><strong id="summary"></strong></div><button id="togglePanel" class="secondary me-toggle" aria-expanded="true" aria-controls="panelBody">Sbalit</button></div>
       <div class="me-body" id="panelBody">
         <p id="feedback" role="status"></p>
         <div id="undo" class="me-undo" hidden><span id="undoText"></span> <button id="undoDelete" class="secondary">Vrátit smazání</button></div>
