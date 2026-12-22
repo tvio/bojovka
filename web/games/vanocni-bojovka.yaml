@@ -82,15 +82,15 @@ waypoints:
       Třetí agent: Jaké zaklínačské znamení se používá k vytvoření ochranného štítu?
     hint: porad dal okolo
     options:
-      - "A\tČervená\t  Luigi\tIgni"
-      - "B\tZelená\tLuigi\tQuen"
-      - "C\tČervená\tWario\tQuen"
-      - "D\tČervená\tLuigi\tQuen"
-      - "E\tZelená\tWario\tAard"
+      - A) Červená, Luigi, Igni
+      - B) Zelená, Luigi, Quen
+      - C) Červená, Wario, Quen
+      - D) Červená, Luigi, Quen
+      - E) Zelená, Wario, Aard
     correctAnswer: 3
   - id: bod-6
     type: task
-    title: Vycvik sobu
+    title: Výcvik sobů
     latitude: 50.0719977
     longitude: 14.249627
     text: |-
@@ -106,18 +106,17 @@ waypoints:
     hint: velka krizovatka uprostred lesa
   - id: bod-7
     type: question
-    title: Vanoční tradice
+    title: Vánoční tradice
     latitude: 50.0716654
     longitude: 14.253433
     text: |-
       Co byste podle české vánoční tradice měli večer spatřit, pokud se budete celý den postit?
-      -
     hint: okolo kaly
     options:
       - A) Zlaté prasátko
       - B) Stříbrného kapra
       - C) Létajícího soba
-      - '- D) Tatínka, jak tajně ujídá cukroví v kuchyni.'
+      - D) Tatínka, jak tajně ujídá cukroví v kuchyni.
     correctAnswer: 0
   - id: bod-8
     type: task
